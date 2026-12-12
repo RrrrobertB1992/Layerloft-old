@@ -1,9 +1,0 @@
-newmtl base
-Kd 0.20 0.20 0.20
-
-newmtl orange
-Kd 1.0 0.36 0.09
-
-newmtl white
-Kd 0.99 0.97 0.97
-
