@@ -97,6 +97,7 @@ import {
   readZipModelEntry,
   ZipEntryError,
 } from './library/zip.js';
+import { registerAuth } from './auth/routes.js';
 import { RescanSchedule } from './library/rescanSchedule.js';
 import { FolderWatchers } from './library/watcher.js';
 import {
@@ -175,6 +176,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     // them, so a typo like "recursve" would be ignored. Reject them instead.
     ajv: { customOptions: { removeAdditional: false } },
   });
+  registerAuth(app, db);
   let scanning = false;
   // The samples never change while the server runs, so look at them once.
   let samples: Promise<Model[]> | undefined;

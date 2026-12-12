@@ -29,7 +29,14 @@ function savedNote(raised: boolean, drawing: number): string {
  * the server draws the thumbnails. It is saved when the field loses focus or
  * Enter is pressed, so typing 200 does not save 2 and 20 on the way.
  */
-export function ThumbnailLimit({ api }: { api: Pick<LibraryApi, 'getSettings' | 'saveSettings'> }) {
+export function ThumbnailLimit({
+  api,
+  readOnly = false,
+}: {
+  api: Pick<LibraryApi, 'getSettings' | 'saveSettings'>;
+  /** Show the limit but don't let it change, for someone who is not signed in. */
+  readOnly?: boolean;
+}) {
   const [saved, setSaved] = useState<ServerSettings | null>(null);
   const [text, setText] = useState('');
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -98,6 +105,7 @@ export function ThumbnailLimit({ api }: { api: Pick<LibraryApi, 'getSettings' | 
           max={MAX_THUMBNAIL_MAX_MB}
           step={1}
           value={text}
+          readOnly={readOnly}
           aria-invalid={!valid}
           aria-describedby={valid ? 'thumbnail-limit-help' : 'thumbnail-limit-error'}
           onChange={(event) => {

@@ -114,6 +114,13 @@ export function createDemoApi(dataUrl = './demo-data.json', stepMs = 100): Libra
     setFolderAutoScan: (id, autoScan) => run((current) => current.setFolderAutoScan(id, autoScan)),
     updateFolder: (id, changes) => run((current) => current.updateFolder(id, changes)),
     // Every change is made in this page. Only the pretend scan has something to report.
+    // The demo has no login: everyone may try every change, and nothing is saved.
+    getAuth: () =>
+      Promise.resolve({ configured: false, signedIn: false, canChange: true, canSetUp: false }),
+    setUpPassword: () => Promise.reject(new Error('The demo has no password.')),
+    signIn: () => Promise.reject(new Error('The demo has no password.')),
+    signOut: () =>
+      Promise.resolve({ configured: false, signedIn: false, canChange: true, canSetUp: false }),
     subscribe: (_onChange, onScanProgress) => {
       if (onScanProgress === undefined) {
         return () => undefined;

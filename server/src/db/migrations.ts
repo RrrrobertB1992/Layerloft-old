@@ -238,4 +238,13 @@ export const migrations: readonly string[] = [
   ALTER TABLE folders ADD COLUMN rescan_minutes INTEGER
     CHECK (rescan_minutes IS NULL OR rescan_minutes > 0);
   `,
+
+  // 13: Logins of the owner. Only a hash of each secret is kept, so a copy of
+  // the database can't be used to log in. The password hash is in `settings`.
+  `
+  CREATE TABLE sessions (
+    token_hash TEXT PRIMARY KEY,
+    expires_at TEXT NOT NULL
+  ) STRICT;
+  `,
 ];

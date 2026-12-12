@@ -51,8 +51,11 @@ function SizeChoice({
  */
 export function ThumbnailSettings({
   api,
+  readOnly = false,
 }: {
   api: Pick<LibraryApi, 'getSettings' | 'saveSettings'>;
+  /** Show the limit but don't let it change, for someone who is not signed in. */
+  readOnly?: boolean;
 }) {
   return (
     <>
@@ -67,7 +70,7 @@ export function ThumbnailSettings({
         The size of the thumbnails in the library is set with the slider above the library. These
         sizes are saved in this browser only.
       </p>
-      <ThumbnailLimit api={api} />
+      <ThumbnailLimit api={api} readOnly={readOnly} />
     </>
   );
 }

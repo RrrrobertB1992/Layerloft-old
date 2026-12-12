@@ -70,6 +70,16 @@ The server listens on `127.0.0.1` only by default. These environment variables c
 | `LAYERLOFT_SAMPLES_DIR` | `./samples`  | Folder with the sample models                                                          |
 | `LAYERLOFT_WEB_DIR`     | `./web/dist` | Folder with the built web UI that the server serves                                    |
 
+### Login
+
+Anyone who can reach Layerloft can look at the library. Changing anything needs the owner's login: scanning, folders and their options, tags, notes, and the thumbnail limit. The page shows "Read-only" and a **Sign in** link until you sign in. The folder picker also needs the login, because it lists folders on the server's disk.
+
+- **First time:** select **Set a password** in the header, on the computer that runs Layerloft (8 to 200 characters). Until a password is set, only that computer can make changes, so a server that is open to your network can't be changed by others.
+- **Sign in** from any computer with the password. A login lasts 30 days from when you last used it, and **Sign out** ends it. After 5 wrong passwords in a row, that address must wait 5 minutes.
+- The password is kept as a salted scrypt hash and a login as a hash of its secret, so a copy of the database can't be used to sign in. The login cookie is not readable by scripts and is not sent from other sites.
+- **Forgot the password?** Start Layerloft once with `LAYERLOFT_RESET_PASSWORD=1 ./start.sh`. That removes the password and every login. Start it normally again and set a new one.
+- There is no HTTPS yet, so the password is sent as plain text on your network. Use it on a network you trust, and wait for the HTTPS item in the roadmap before opening Layerloft to the internet. The online demo has no login.
+
 ## Static demo
 
 `npm run build:demo` builds a demo of the UI into `web/dist-demo`. It has no server behind it and sends nothing anywhere. It works like Layerloft on your own computer, with the same pages and Settings: the sample models stand in for a pretend folder, `/home/demo/Models` (the zips are in its `Zips` subfolder), which is watched and scanned from the start, with a few demo tags on its models. You can scan, browse and add or remove folders, change a folder's options, tag models, write notes, and change every setting. Nothing is saved, not even in your browser: every change and choice lasts until the page is reloaded, which starts over with the defaults. A banner says it is a demo. The thumbnails are drawn when the demo is built, so the size limit for drawing them changes nothing there.
@@ -170,7 +180,16 @@ The 3D preview on a model's page shows a 3MF that OrcaSlicer or Bambu Studio sav
 | `GET /api/models?status=missing`     | List models, their files and zip parts, optionally only `present` or `missing`                                                                     |
 | `GET /api/samples`                   | List the sample models that ship with Layerloft                                                                                                    |
 
-The API has no login yet. Keep the server on `127.0.0.1` (the default) until authentication is added.
+Everything above that reads (`GET`) is open. Every request that changes something (`POST`, `PUT`, `PATCH`, `DELETE`), and `GET /api/browse`, needs the owner's login cookie and answers 401 without it (403 before a password is set, unless it comes from the server's own computer). The login itself:
+
+| Endpoint                | What it does                                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `GET /api/auth`         | `{ configured, signedIn, canChange, canSetUp }` for the caller                                                  |
+| `POST /api/auth/setup`  | Set the first password, `{ "password": "..." }`, from the server's own computer only. 409 if one is set already |
+| `POST /api/auth/login`  | Sign in with `{ "password": "..." }`. 401 if wrong, 429 after 5 wrong passwords in a row                        |
+| `POST /api/auth/logout` | Sign out                                                                                                        |
+
+There is no HTTPS yet, so keep the server on `127.0.0.1` (the default), or on a network you trust.
 
 ## Project layout
 

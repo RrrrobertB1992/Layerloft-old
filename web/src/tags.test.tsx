@@ -52,6 +52,11 @@ const tagSummaries: TagSummary[] = [
 function fakeApi(overrides: Partial<LibraryApi> = {}): LibraryApi {
   return {
     listModels: vi.fn().mockResolvedValue([both, onlyCalibration, plain]),
+    getAuth: () =>
+      Promise.resolve({ configured: false, signedIn: false, canChange: true, canSetUp: true }),
+    setUpPassword: vi.fn(),
+    signIn: vi.fn(),
+    signOut: vi.fn(),
     listSamples: vi.fn().mockResolvedValue([]),
     scan: vi.fn(),
     listFolders: vi.fn().mockResolvedValue([]),

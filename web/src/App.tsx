@@ -1,5 +1,6 @@
 import {
   APP_NAME,
+  type AuthStatus,
   type Model,
   type ScanProgress,
   type ScanSummary,
@@ -10,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { LibraryApi } from './api';
 import { EmptyState, type EmptyKind } from './components/EmptyState';
 import { SettingsPage } from './components/SettingsPage';
+import { SignInPage } from './components/SignInPage';
 import { ModelGrid } from './components/ModelGrid';
 import { ModelPage, type TagEditing } from './components/ModelPage';
 import type { NotesEditing } from './components/NotesEditor';
@@ -72,10 +74,12 @@ function storeShowSamples(show: boolean): void {
 }
 
 const SETTINGS_HASH = '#/settings';
+const SIGN_IN_HASH = '#/sign-in';
 
 type Route =
   | { page: 'library'; query: string; filter: Filter }
   | { page: 'settings' }
+  | { page: 'sign-in' }
   | { page: 'model'; id: number };
 
 /** The tabs that are kept in the address as `show=`. All is the default and is left out. */
@@ -99,6 +103,9 @@ function readRoute(): Route {
   const hash = window.location.hash;
   if (hash === SETTINGS_HASH) {
     return { page: 'settings' };
+  }
+  if (hash === SIGN_IN_HASH) {
+    return { page: 'sign-in' };
   }
   const match = MODEL_ROUTE.exec(hash);
   if (match?.[1] !== undefined) {
@@ -139,6 +146,35 @@ export function App({ api }: { api: LibraryApi }) {
   const [changeCount, setChangeCount] = useState(0);
   const [searchMode, setSearchMode] = useState<SearchMode>(loadSearchMode);
   const [notes, setNotesIndex] = useState<Map<number, string>>(new Map());
+  // Who is looking. Anyone can look. Changing things needs the owner's login. Until this is
+  // known, the page behaves as if changes are allowed, and the server refuses them if not.
+  const [auth, setAuth] = useState<AuthStatus | null>(null);
+  const canChange = auth?.canChange ?? true;
+
+  useEffect(() => {
+    let current = true;
+    api.getAuth().then(
+      (status) => {
+        if (current) setAuth(status);
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [api]);
+
+  async function signIn(password: string) {
+    setAuth(await api.signIn(password));
+  }
+
+  async function setUpPassword(password: string) {
+    setAuth(await api.setUpPassword(password));
+  }
+
+  async function signOut() {
+    setAuth(await api.signOut());
+  }
 
   // The last address of the library, with its search and tab, so the Library links go back to it.
   // Kept up to date while the library shows, during the render, so no second render is needed.
@@ -364,6 +400,7 @@ export function App({ api }: { api: LibraryApi }) {
       return undefined;
     }
     return {
+      readOnly: !canChange,
       load: () => api.getNotes(model.id),
       save: async (text) => {
         const stored = await api.setNotes(model.id, text);
@@ -375,8 +412,9 @@ export function App({ api }: { api: LibraryApi }) {
   }
 
   function tagEditingFor(model: Model | undefined): TagEditing | undefined {
-    // Samples are not stored in the library, so they can't be tagged.
-    if (model === undefined || model.source === 'sample') {
+    // Samples are not stored in the library, so they can't be tagged. Without the owner's
+    // login the tags are only shown.
+    if (model === undefined || model.source === 'sample' || !canChange) {
       return undefined;
     }
     return {
@@ -404,14 +442,39 @@ export function App({ api }: { api: LibraryApi }) {
               Scan finished: {summarizeScan(lastScan)}
             </span>
           )}
-          <button
-            type="button"
-            onClick={() => void runScan()}
-            disabled={scanning || scanProgress !== null}
-          >
-            {scanning || scanProgress !== null ? 'Scanning…' : 'Scan now'}
-          </button>
-          {inSettings ? (
+          {canChange && (
+            <button
+              type="button"
+              onClick={() => void runScan()}
+              disabled={scanning || scanProgress !== null}
+            >
+              {scanning || scanProgress !== null ? 'Scanning…' : 'Scan now'}
+            </button>
+          )}
+          {auth !== null && auth.configured && !auth.signedIn && (
+            <>
+              <span className="read-only-note">Read-only</span>
+              {route.page !== 'sign-in' && (
+                <a className="button-link" href={SIGN_IN_HASH}>
+                  Sign in
+                </a>
+              )}
+            </>
+          )}
+          {auth !== null && !auth.configured && !auth.canChange && (
+            <span className="read-only-note">Read-only</span>
+          )}
+          {auth !== null && !auth.configured && auth.canSetUp && route.page !== 'sign-in' && (
+            <a className="button-link" href={SIGN_IN_HASH}>
+              Set a password
+            </a>
+          )}
+          {auth !== null && auth.signedIn && (
+            <button type="button" onClick={() => void signOut()}>
+              Sign out
+            </button>
+          )}
+          {inSettings || route.page === 'sign-in' ? (
             <a className="button-link" href={libraryAddress}>
               Library
             </a>
@@ -458,6 +521,17 @@ export function App({ api }: { api: LibraryApi }) {
         </p>
       )}
 
+      {route.page === 'sign-in' && auth !== null && (
+        <SignInPage
+          auth={auth}
+          onSignIn={signIn}
+          onSetUp={setUpPassword}
+          onDone={() => {
+            window.location.hash = libraryAddress;
+          }}
+        />
+      )}
+
       {inSettings && (
         <SettingsPage
           api={api}
@@ -469,6 +543,7 @@ export function App({ api }: { api: LibraryApi }) {
           onLibraryChanged={() => void refresh()}
           changeCount={changeCount}
           scanRunning={scanning || scanProgress !== null}
+          readOnly={!canChange}
         />
       )}
 

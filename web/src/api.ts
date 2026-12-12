@@ -1,5 +1,6 @@
 import {
   LIBRARY_CHANGED_EVENT,
+  type AuthStatus,
   SCAN_PROGRESS_EVENT,
   type ScanProgressEvent,
   type BrowseResponse,
@@ -64,6 +65,13 @@ export interface LibraryApi {
    * that someone else started or that started by itself.
    */
   subscribe(onChange: () => void, onScanProgress?: (event: ScanProgressEvent) => void): () => void;
+  /** Who is looking, and whether this browser may change things. */
+  getAuth(): Promise<AuthStatus>;
+  /** Sets the owner password the first time, and signs in. Only from the server's own computer. */
+  setUpPassword(password: string): Promise<AuthStatus>;
+  /** Signs in as the owner. Rejects with a message if the password is wrong. */
+  signIn(password: string): Promise<AuthStatus>;
+  signOut(): Promise<AuthStatus>;
   /** Every tag with how many models have it. */
   listTags(): Promise<TagSummary[]>;
   /** Makes a tag. Rejects if the name is not allowed or is taken. */
@@ -131,6 +139,11 @@ function jsonBody(method: string, body: unknown): RequestInit {
 
 /** The real library, served by the Layerloft server. */
 export const httpApi: LibraryApi = {
+  getAuth: () => request<AuthStatus>('/api/auth'),
+  setUpPassword: (password) =>
+    request<AuthStatus>('/api/auth/setup', jsonBody('POST', { password })),
+  signIn: (password) => request<AuthStatus>('/api/auth/login', jsonBody('POST', { password })),
+  signOut: () => request<AuthStatus>('/api/auth/logout', { method: 'POST' }),
   async listModels() {
     return (await request<ModelsResponse>('/api/models')).models;
   },

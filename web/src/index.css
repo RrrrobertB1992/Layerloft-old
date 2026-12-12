@@ -1253,3 +1253,23 @@ button.file-link[aria-pressed='true'] {
   align-items: center;
   gap: 0.5rem;
 }
+
+.read-only-note {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.sign-in {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  max-width: 22rem;
+}
+
+.field-stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+}
