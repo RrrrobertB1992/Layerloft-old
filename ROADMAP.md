@@ -11,7 +11,7 @@ Everything planned for Layerloft, grouped by area. Each feature is broken into p
 
 ## Suggested build order
 
-1. Watched-folder settings (area 5), so folders no longer need the API. Done, apart from the folder options, which are in a pull request.
+1. Watched-folder settings (area 5), so folders no longer need the API. Done.
 2. Multi-part model layout (area 3), before tags and the viewer depend on the old one.
 3. 3D viewer and thumbnails (area 8).
 4. Tags, notes, and search (area 9).
@@ -36,7 +36,7 @@ The rest can be done in any order.
 - [x] SQLite database with versioned migrations
 - [x] Refuses to open a database written by a newer version
 - [ ] Automatic backup of the database (idea)
-  - [~] Always one before a migration runs. Saved in the `backups` folder of the data folder, the newest 5 kept. If it can't be made, the update stops and the database is not changed.
+  - [x] Always one before a migration runs. Saved in the `backups` folder of the data folder, the newest 5 kept. If it can't be made, the update stops and the database is not changed.
   - [ ] A regular backup on a schedule, and a button to make one
 - [ ] Export and import of tags, notes, and other organizing data as a plain file, so nothing is locked in (idea)
 - [ ] New tables, added by the features that need them:
@@ -69,8 +69,8 @@ The rest can be done in any order.
   - [ ] A preview of the toolpath (later step).
   - [ ] AMF (an older model format that 3MF replaced). Shown in the viewer and the thumbnails like the other model formats. Low priority, because few programs make it today.
   - [ ] STEP (CAD files). Already listed in the library. Drawing it is the separate item in area 8, because it needs a large extra piece of software.
-- [~] Duplicate finder (idea). A **Duplicates** tab in the library shows the models that hold an identical file (same hash), and a model's page lists its identical copies. Only shows them: nothing is deleted or moved.
-  - [x] Group the twins next to each other, and keep the tab in the page address, so a bookmark or a new tab opens it
+- [x] Duplicate finder (idea). A **Duplicates** tab in the library shows the models that hold an identical file (same hash), and a model's page lists its identical copies. Only shows them: nothing is deleted or moved.
+  - [x] Group the twins next to each other, and keep the tab in the page address (`#/?show=duplicates`, also with a search), so a bookmark or a new tab opens it, and the Library link on a model's page returns to it
   - [ ] Compare their folders and dates
 
 ## 4. Scanning
@@ -96,7 +96,7 @@ The rest can be done in any order.
   - [x] UI: list, add (with a check that the folder exists), and remove folders
   - [x] UI: per-folder "include subfolders" choice when adding
   - [x] UI: per-folder Auto-scan switch (see area 4)
-- [~] Change a folder's other options after adding it, and choose file types. **Options** on a folder in Settings changes Include subfolders and the file types. Models that no watched folder covers any more are removed from the library after a warning that says how many (decided by the owner), and come back as new models if the option is turned on again.
+- [x] Change a folder's other options after adding it, and choose file types. **Options** on a folder in Settings changes Include subfolders and the file types. Models that no watched folder covers any more are removed from the library after a warning that says how many (decided by the owner), and come back as new models if the option is turned on again.
 - [ ] Manual add, by reference: add a single file without watching its folder. Needs the folder-browser endpoint.
 - [ ] Manual add, by copying: copy the file into a Layerloft-managed folder
   - [ ] Decision: where the managed folder lives and who may write to it. This is the one place Layerloft writes model files, so AGENTS.md needs a rule for it first.
@@ -110,8 +110,8 @@ The rest can be done in any order.
 - [x] Empty and error states
 - [x] Light and dark theme that follows the system
 - [x] Sample models, shown while the library is empty, with a "Sample" badge and a "Show samples" switch
-- [~] Sort the library (owner)
-  - [~] By name, date added, or size, both directions, in the grid and the list. Saved in the browser.
+- [ ] Sort the library (owner)
+  - [x] By name, date added, or size, both directions, in the grid and the list. Saved in the browser.
   - [ ] By type and folder (idea)
 - [ ] Filter by file type, size, folder, creator, or source (idea)
 - [x] Model detail page, a rough first design that is not finished and will be completely reworked later (see the next item). It shows the basics: name, status, folder, dates, and the list of files. It is opened from the name on a card or in the list. Tags, notes, the 3MF information, and the viewer are on it as simple pieces, and each of them moves into the new design. Editing the other fields comes later.
