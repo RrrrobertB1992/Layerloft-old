@@ -54,7 +54,7 @@ The rest can be done in any order.
   - [x] Database layout: a model has one or more files. Do this before tags exist, because tags attach to models. Every model still has exactly one file, and the API now lists them in `files`.
   - [x] Scanner: a zip in a watched folder becomes one model. The zip is read in place, never extracted. It is hashed as a whole, and the model files inside are listed from its index (`parts`). The same file in two zips is two models, on purpose.
   - [x] Detail page lists every piece, with its own size and type. The files of a model are listed, and the model files inside a zip are indented under it.
-  - [ ] Viewer shows the pieces, one at a time or together (see area 8).
+  - [x] Viewer shows the pieces, one at a time or together (see area 8).
   - [ ] Decision: should a folder of loose files ever count as one model? Today each file is its own model.
 - [ ] **Read project info inside a 3MF (owner).** Read the data inside a 3MF when it has it. Layerloft only reads it and never changes the file.
   - [x] Standard 3MF information: title, designer, description, license, copyright, created and modified dates, the program that saved the file, and units. It is read after each scan, in the background, from the top of the file only, and kept in the database (`file_info`), so a page does not open the file again. A file that changed is read again, and one that could not be read is remembered. A description that was saved as HTML is shown as plain text, and its links and pictures are never loaded.
