@@ -46,7 +46,7 @@ function fakeApi(overrides: Partial<LibraryApi> = {}): LibraryApi {
   return {
     listModels: vi.fn().mockResolvedValue([withNote, without]),
     getAuth: () =>
-      Promise.resolve({ configured: false, signedIn: false, canChange: true, canSetUp: true }),
+      Promise.resolve({ configured: true, signedIn: true, canChange: true, canSetUp: false }),
     setUpPassword: vi.fn(),
     signIn: vi.fn(),
     signOut: vi.fn(),

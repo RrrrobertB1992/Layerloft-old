@@ -23,6 +23,7 @@ const hashOf = (data: Buffer) => createHash('sha256').update(data).digest('hex')
 
 function start(extra: { thumbnailMaxBytes?: number; withThumbnails?: boolean } = {}) {
   app = buildServer({
+    openForTests: true,
     db: openDatabase(':memory:'),
     samplesDir: samples,
     ...(extra.withThumbnails === false ? {} : { filesDir: thumbnails }),
@@ -137,12 +138,13 @@ describe('thumbnails after a scan', () => {
     writeFileSync(path.join(library, 'old.stl'), stl);
     writeFileSync(path.join(samples, 'sample.stl'), sample);
     const database = path.join(root, 'library.db');
-    app = buildServer({ db: openDatabase(database) });
+    app = buildServer({ openForTests: true, db: openDatabase(database) });
     await addFolderAndScan();
     await app.close();
     expect(existsSync(thumbnails)).toBe(false);
 
     app = buildServer({
+      openForTests: true,
       db: openDatabase(database),
       samplesDir: samples,
       filesDir: thumbnails,

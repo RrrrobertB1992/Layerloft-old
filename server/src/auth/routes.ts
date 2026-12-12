@@ -29,13 +29,19 @@ const passwordBody = {
 
 /**
  * Anyone can look at the library. Changing anything needs the owner's login.
- * Until a password is set, only the computer that runs the server can change
- * things, so a server that is open to the network is not open to changes.
+ * Until a password is set nothing can be changed, not even from the computer
+ * that runs the server. That computer can only set the first password.
  *
  * The folder picker (`GET /api/browse`) also needs the login, because it lists
  * folders on the server's disk.
  */
-export function registerAuth(app: FastifyInstance, db: Db, now: () => Date = () => new Date()) {
+export function registerAuth(
+  app: FastifyInstance,
+  db: Db,
+  now: () => Date = () => new Date(),
+  /** Only for tests of other features: lets every request change things. */
+  openForTests = false,
+) {
   const limiter = new LoginLimiter();
 
   function statusOf(request: FastifyRequest): AuthStatus {
@@ -45,7 +51,7 @@ export function registerAuth(app: FastifyInstance, db: Db, now: () => Date = () 
     return {
       configured,
       signedIn,
-      canChange: configured ? signedIn : local,
+      canChange: signedIn || openForTests,
       canSetUp: !configured && local,
     };
   }
@@ -76,7 +82,7 @@ export function registerAuth(app: FastifyInstance, db: Db, now: () => Date = () 
     return reply.code(status.configured ? 401 : 403).send({
       error: status.configured
         ? 'Sign in to make changes.'
-        : 'Set a password on the computer that runs Layerloft before making changes.',
+        : 'Set a password before making changes.',
     });
   });
 
@@ -145,7 +151,7 @@ export function registerAuth(app: FastifyInstance, db: Db, now: () => Date = () 
     return {
       configured,
       signedIn: false,
-      canChange: configured ? false : isLocalAddress(request.ip),
+      canChange: false,
       canSetUp: !configured && isLocalAddress(request.ip),
     };
   });

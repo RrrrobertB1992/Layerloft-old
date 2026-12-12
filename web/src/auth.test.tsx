@@ -50,7 +50,7 @@ const folder = {
 const STATES: Record<string, AuthStatus> = {
   readOnly: { configured: true, signedIn: false, canChange: false, canSetUp: false },
   signedIn: { configured: true, signedIn: true, canChange: true, canSetUp: false },
-  newLocal: { configured: false, signedIn: false, canChange: true, canSetUp: true },
+  newLocal: { configured: false, signedIn: false, canChange: false, canSetUp: true },
   newRemote: { configured: false, signedIn: false, canChange: false, canSetUp: false },
 };
 
@@ -198,12 +198,13 @@ describe('signing in', () => {
 });
 
 describe('setting the first password', () => {
-  it('is offered on the server computer, where changes work meanwhile', async () => {
+  it('is the first page on the server computer, which is read-only until it is set', async () => {
     render(<App api={fakeApi(STATES.newLocal!)} />);
 
-    expect(await screen.findByRole('link', { name: 'Set a password' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Scan now' })).toBeTruthy();
-    expect(screen.queryByText('Read-only')).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Set password' })).toBeTruthy();
+    expect(window.location.hash).toBe('#/sign-in');
+    expect(screen.queryByRole('button', { name: 'Scan now' })).toBeNull();
+    expect(screen.getByText('Read-only')).toBeTruthy();
   });
 
   it('needs 8 characters and the same password twice, then signs in', async () => {

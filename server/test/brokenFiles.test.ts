@@ -35,7 +35,7 @@ beforeEach(() => {
   library = path.join(root, 'library');
   filesDir = path.join(root, 'data', 'files');
   mkdirSync(library);
-  app = buildServer({ db: openDatabase(':memory:'), filesDir });
+  app = buildServer({ openForTests: true, db: openDatabase(':memory:'), filesDir });
 });
 
 afterEach(async () => {

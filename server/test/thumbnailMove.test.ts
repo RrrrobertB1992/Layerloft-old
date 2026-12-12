@@ -108,6 +108,7 @@ describe('the server', () => {
     const hash = createHash('sha256').update(stl).digest('hex');
     writeFileSync(path.join(oldDir, `${hash}.png`), 'old picture');
     app = buildServer({
+      openForTests: true,
       db: openDatabase(':memory:'),
       samplesDir: path.join(root, 'samples'),
       filesDir: files,

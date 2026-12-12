@@ -21,7 +21,7 @@ let folder: Folder;
 const STL = 'solid x\nendsolid x\n';
 
 beforeEach(async () => {
-  app = buildServer({ db: openDatabase(':memory:') });
+  app = buildServer({ openForTests: true, db: openDatabase(':memory:') });
   root = mkdtempSync(path.join(tmpdir(), 'layerloft-folder-options-'));
   mkdirSync(path.join(root, 'deep'));
   writeFileSync(path.join(root, 'top.stl'), STL);

@@ -58,15 +58,12 @@ async function setUp(): Promise<string> {
 }
 
 describe('before a password is set', () => {
-  it('lets the computer that runs the server change things, and turns others away', async () => {
-    const local = await call('POST', '/api/tags', { payload: { name: 'boats' } });
-    expect(local.statusCode).toBe(201);
-
-    const remote = await call('POST', '/api/tags', { from: REMOTE, payload: { name: 'cars' } });
-    expect(remote.statusCode).toBe(403);
-    expect(remote.json()).toEqual({
-      error: 'Set a password on the computer that runs Layerloft before making changes.',
-    });
+  it('turns away every change, even from the computer that runs the server', async () => {
+    for (const options of [{}, { from: REMOTE }]) {
+      const response = await call('POST', '/api/tags', { ...options, payload: { name: 'boats' } });
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toEqual({ error: 'Set a password before making changes.' });
+    }
   });
 
   it('shows the library to everyone', async () => {
@@ -79,7 +76,7 @@ describe('before a password is set', () => {
     expect((await call('GET', '/api/auth')).json<AuthStatus>()).toEqual({
       configured: false,
       signedIn: false,
-      canChange: true,
+      canChange: false,
       canSetUp: true,
     });
     expect((await call('GET', '/api/auth', { from: REMOTE })).json<AuthStatus>()).toEqual({
@@ -176,8 +173,8 @@ describe('after a password is set', () => {
   });
 
   it('still lets everyone look', async () => {
-    await call('POST', '/api/tags', { payload: { name: 'boats' } });
-    await setUp();
+    const cookie = await setUp();
+    await call('POST', '/api/tags', { cookie, payload: { name: 'boats' } });
 
     for (const url of ['/api/tags', '/api/models', '/api/folders', '/api/notes', '/api/settings']) {
       expect((await call('GET', url, { from: REMOTE })).statusCode, url).toBe(200);
@@ -348,7 +345,7 @@ describe('passwords and sessions', () => {
 });
 
 describe('forgetting the password', () => {
-  it('removes the password and every login, so changes work from this computer again', async () => {
+  it('removes the password and every login, so changes are refused again until a new password is set', async () => {
     const cookie = await setUp();
 
     resetOwnerPassword(db);
@@ -356,7 +353,7 @@ describe('forgetting the password', () => {
     expect(storedPassword(db)).toBeNull();
     expect(db.prepare('SELECT COUNT(*) AS n FROM sessions').get()).toEqual({ n: 0 });
     const local = await call('POST', '/api/tags', { payload: { name: 'a' } });
-    expect(local.statusCode).toBe(201);
+    expect(local.statusCode).toBe(403);
     const remote = await call('POST', '/api/tags', {
       from: REMOTE,
       cookie,

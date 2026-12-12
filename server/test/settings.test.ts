@@ -89,7 +89,7 @@ describe('the settings API', () => {
     library = path.join(root, 'library');
     files = path.join(root, 'data', 'files');
     mkdirSync(library);
-    app = buildServer({ db: openDatabase(':memory:'), filesDir: files });
+    app = buildServer({ openForTests: true, db: openDatabase(':memory:'), filesDir: files });
   });
   afterEach(async () => {
     await app.close();

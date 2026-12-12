@@ -255,7 +255,7 @@ describe('G-code in the library', () => {
     writeFileSync(path.join(library, 'cone.gcode'), gcode);
     writeFileSync(path.join(library, 'notes.txt'), 'not a model');
     const files = path.join(root, 'data', 'files');
-    app = buildServer({ db: openDatabase(':memory:'), filesDir: files });
+    app = buildServer({ openForTests: true, db: openDatabase(':memory:'), filesDir: files });
 
     await app.inject({ method: 'POST', url: '/api/folders', payload: { path: library } });
     await app.inject({ method: 'POST', url: '/api/scan' });
@@ -280,7 +280,7 @@ describe('G-code in the library', () => {
 
   it('gives no information for other files, and a 404 for an unknown one', async () => {
     writeFileSync(path.join(library, 'cube.stl'), 'solid x\nendsolid x\n');
-    app = buildServer({ db: openDatabase(':memory:') });
+    app = buildServer({ openForTests: true, db: openDatabase(':memory:') });
     await app.inject({ method: 'POST', url: '/api/folders', payload: { path: library } });
     await app.inject({ method: 'POST', url: '/api/scan' });
     const models = (await app.inject({ method: 'GET', url: '/api/models' })).json<ModelsResponse>();

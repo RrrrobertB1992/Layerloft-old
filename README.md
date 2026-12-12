@@ -74,7 +74,7 @@ The server listens on `127.0.0.1` only by default. These environment variables c
 
 Anyone who can reach Layerloft can look at the library. Changing anything needs the owner's login: scanning, folders and their options, tags, notes, and the thumbnail limit. The page shows "Read-only" and a **Sign in** link until you sign in. The folder picker also needs the login, because it lists folders on the server's disk.
 
-- **First time:** select **Set a password** in the header, on the computer that runs Layerloft (8 to 200 characters). Until a password is set, only that computer can make changes, so a server that is open to your network can't be changed by others.
+- **First time:** Layerloft opens on the Set a password page, on the computer that runs Layerloft (8 to 200 characters). Until a password is set, nothing can be changed by anyone, not even from that computer.
 - **Sign in** from any computer with the password. A login lasts 30 days from when you last used it, and **Sign out** ends it. After 5 wrong passwords in a row, that address must wait 5 minutes.
 - The password is kept as a salted scrypt hash and a login as a hash of its secret, so a copy of the database can't be used to sign in. The login cookie is not readable by scripts and is not sent from other sites.
 - **Forgot the password?** Start Layerloft once with `LAYERLOFT_RESET_PASSWORD=1 ./start.sh`. That removes the password and every login. Start it normally again and set a new one.
@@ -180,7 +180,7 @@ The 3D preview on a model's page shows a 3MF that OrcaSlicer or Bambu Studio sav
 | `GET /api/models?status=missing`     | List models, their files and zip parts, optionally only `present` or `missing`                                                                     |
 | `GET /api/samples`                   | List the sample models that ship with Layerloft                                                                                                    |
 
-Everything above that reads (`GET`) is open. Every request that changes something (`POST`, `PUT`, `PATCH`, `DELETE`), and `GET /api/browse`, needs the owner's login cookie and answers 401 without it (403 before a password is set, unless it comes from the server's own computer). The login itself:
+Everything above that reads (`GET`) is open. Every request that changes something (`POST`, `PUT`, `PATCH`, `DELETE`), and `GET /api/browse`, needs the owner's login cookie and answers 401 without it (403 before a password is set, from any computer). The login itself:
 
 | Endpoint                | What it does                                                                                                    |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------- |

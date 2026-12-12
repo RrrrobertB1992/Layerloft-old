@@ -182,7 +182,7 @@ The rest can be done in any order.
 ## 11. Access and security
 
 - [x] Server listens on localhost only by default
-- [~] Login and sessions (one owner). Anyone can look at the library, and every change needs the owner's login, so it is read-only when not signed in. The owner sets a password on the page, from the computer that runs Layerloft (until then, only that computer can change things). A login lasts 30 days from last use, wrong passwords are slowed down, and `LAYERLOFT_RESET_PASSWORD=1` removes a forgotten password. The folder picker also needs the login. The demo has no login.
+- [~] Login and sessions (one owner). Anyone can look at the library, and every change needs the owner's login, so it is read-only when not signed in. The owner sets a password on the page, from the computer that runs Layerloft (until then, nothing can be changed by anyone). A login lasts 30 days from last use, wrong passwords are slowed down, and `LAYERLOFT_RESET_PASSWORD=1` removes a forgotten password. The folder picker also needs the login. The demo has no login.
 - [ ] Permissions, so that "only if allowed" editing has something to check (needs login)
 - [ ] Safe access from other computers on your network, with HTTPS
 - [ ] Access over the internet through a third-party service

@@ -26,7 +26,7 @@ beforeEach(() => {
   samples = path.join(root, 'samples');
   mkdirSync(library);
   mkdirSync(samples);
-  app = buildServer({ db: openDatabase(':memory:'), samplesDir: samples });
+  app = buildServer({ openForTests: true, db: openDatabase(':memory:'), samplesDir: samples });
 });
 
 afterEach(async () => {

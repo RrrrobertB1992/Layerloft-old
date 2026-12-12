@@ -155,7 +155,12 @@ export function App({ api }: { api: LibraryApi }) {
     let current = true;
     api.getAuth().then(
       (status) => {
-        if (current) setAuth(status);
+        if (!current) return;
+        setAuth(status);
+        // Like a first run of Manyfold: with no password yet, start by setting one.
+        if (!status.configured && status.canSetUp) {
+          window.location.hash = SIGN_IN_HASH;
+        }
       },
       () => undefined,
     );

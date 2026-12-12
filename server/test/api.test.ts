@@ -12,7 +12,7 @@ let app: FastifyInstance;
 let root: string;
 
 beforeEach(() => {
-  app = buildServer({ db: openDatabase(':memory:') });
+  app = buildServer({ openForTests: true, db: openDatabase(':memory:') });
   root = mkdtempSync(path.join(tmpdir(), 'layerloft-api-'));
 });
 

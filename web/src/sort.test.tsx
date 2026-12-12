@@ -101,7 +101,7 @@ describe('the sort control in the library', () => {
     return {
       listModels: vi.fn().mockResolvedValue([cherry, apple, Banana]),
       getAuth: () =>
-        Promise.resolve({ configured: false, signedIn: false, canChange: true, canSetUp: true }),
+        Promise.resolve({ configured: true, signedIn: true, canChange: true, canSetUp: false }),
       listSamples: vi.fn().mockResolvedValue([]),
       listTags: vi.fn().mockResolvedValue([]),
       listNotes: vi.fn().mockResolvedValue([]),

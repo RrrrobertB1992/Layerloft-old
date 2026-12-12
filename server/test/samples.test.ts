@@ -81,7 +81,7 @@ describe('listSamples', () => {
 describe('GET /api/samples', () => {
   it('returns the samples without putting them in the library', async () => {
     writeFileSync(path.join(root, 'cone.stl'), 'solid cone');
-    const app = buildServer({ db: openDatabase(':memory:'), samplesDir: root });
+    const app = buildServer({ openForTests: true, db: openDatabase(':memory:'), samplesDir: root });
 
     const samples = await app.inject({ method: 'GET', url: '/api/samples' });
     const models = await app.inject({ method: 'GET', url: '/api/models' });
@@ -92,7 +92,7 @@ describe('GET /api/samples', () => {
   });
 
   it('returns no samples when no samples folder is set', async () => {
-    const app = buildServer({ db: openDatabase(':memory:') });
+    const app = buildServer({ openForTests: true, db: openDatabase(':memory:') });
 
     const response = await app.inject({ method: 'GET', url: '/api/samples' });
 
@@ -104,7 +104,7 @@ describe('GET /api/samples', () => {
 describe('serving the web UI', () => {
   it('serves the built UI at / and keeps /api working', async () => {
     writeFileSync(path.join(root, 'index.html'), '<h1>Layerloft UI</h1>');
-    const app = buildServer({ db: openDatabase(':memory:'), webDir: root });
+    const app = buildServer({ openForTests: true, db: openDatabase(':memory:'), webDir: root });
 
     const page = await app.inject({ method: 'GET', url: '/' });
     const health = await app.inject({ method: 'GET', url: '/api/health' });
@@ -118,7 +118,11 @@ describe('serving the web UI', () => {
   });
 
   it('starts without a UI when the folder does not exist', async () => {
-    const app = buildServer({ db: openDatabase(':memory:'), webDir: path.join(root, 'nope') });
+    const app = buildServer({
+      openForTests: true,
+      db: openDatabase(':memory:'),
+      webDir: path.join(root, 'nope'),
+    });
 
     const page = await app.inject({ method: 'GET', url: '/' });
 

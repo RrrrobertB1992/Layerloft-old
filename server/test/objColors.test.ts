@@ -112,7 +112,11 @@ beforeEach(() => {
   root = mkdtempSync(path.join(tmpdir(), 'layerloft-mtl-'));
   library = path.join(root, 'library');
   mkdirSync(library);
-  app = buildServer({ db: openDatabase(':memory:'), samplesDir: path.join(root, 'samples') });
+  app = buildServer({
+    openForTests: true,
+    db: openDatabase(':memory:'),
+    samplesDir: path.join(root, 'samples'),
+  });
 });
 
 afterEach(async () => {
