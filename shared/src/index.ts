@@ -33,6 +33,9 @@ export interface HealthResponse {
 }
 
 /** A folder that Layerloft scans for models. */
+/** How often a folder can be rescanned on a schedule, in minutes: 15 minutes, 1 hour, 6 hours, a day. */
+export const RESCAN_MINUTES_CHOICES = [15, 60, 360, 1440] as const;
+
 export interface Folder {
   id: number;
   /** Absolute path on the machine that runs the server. */
@@ -46,6 +49,11 @@ export interface Folder {
    * scanned when someone starts a scan.
    */
   autoScan: boolean;
+  /**
+   * How often to scan on a schedule, in minutes, one of `RESCAN_MINUTES_CHOICES`,
+   * or null for no schedule. For folders that can't be watched, such as network drives.
+   */
+  rescanMinutes: number | null;
   createdAt: string;
 }
 
@@ -67,6 +75,8 @@ export interface AddFolderRequest {
  */
 export interface UpdateFolderRequest {
   autoScan?: boolean;
+  /** One of `RESCAN_MINUTES_CHOICES`, or null to turn the schedule off. */
+  rescanMinutes?: number | null;
   recursive?: boolean;
   /** File extensions with or without the leading dot. At least one. */
   extensions?: string[];
@@ -90,6 +100,8 @@ export interface FolderSummary extends Folder {
   watching: boolean;
   /** Why auto-scan is on but the folder could not be watched, if that is so. */
   watchError: string | null;
+  /** When the next scheduled scan is due (an ISO date), or null when the folder has no schedule. */
+  nextRescanAt: string | null;
 }
 
 export interface FoldersResponse {

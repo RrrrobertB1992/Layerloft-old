@@ -81,3 +81,35 @@ export function lastPathPart(filePath: string): string {
   const index = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
   return trimmed.slice(index + 1);
 }
+
+/** How often a scheduled scan runs, as a person says it: "every hour". */
+export function describeRescanEvery(minutes: number): string {
+  if (minutes === 60) return 'every hour';
+  if (minutes === 1440) return 'every day';
+  if (minutes % 60 === 0) return `every ${minutes / 60} hours`;
+  return `every ${minutes} minutes`;
+}
+
+/**
+ * The status line of a folder with a scan schedule, for example
+ * "Rescans every hour. Next scan about 3:40 PM." The next time is left out
+ * when it is not known.
+ */
+export function describeRescan(
+  minutes: number,
+  nextRescanAt: string | null,
+  now: Date = new Date(),
+  locale?: string,
+): string {
+  const every = `Rescans ${describeRescanEvery(minutes)}.`;
+  if (nextRescanAt === null) {
+    return every;
+  }
+  const next = new Date(nextRescanAt);
+  const time = next.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  const sameDay = next.toDateString() === now.toDateString();
+  const when = sameDay
+    ? time
+    : `${next.toLocaleDateString(locale, { month: 'short', day: 'numeric' })}, ${time}`;
+  return `${every} Next scan about ${when}.`;
+}

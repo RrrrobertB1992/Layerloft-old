@@ -1,6 +1,7 @@
 import type { Folder, FolderSummary } from '@layerloft/shared';
 import { useCallback, useEffect, useState } from 'react';
 import type { LibraryApi } from '../api';
+import { describeRescan, describeRescanEvery } from '../format';
 import { FolderOptions } from './FolderOptions';
 import { FolderPicker } from './FolderPicker';
 import type { SearchMode } from '../search';
@@ -49,6 +50,7 @@ export function SettingsPage({
   onSearchModeChange,
   onLibraryChanged,
   changeCount,
+  scanRunning,
 }: {
   api: LibraryApi;
   /** Whether Layerloft has sample models to show. */
@@ -61,6 +63,8 @@ export function SettingsPage({
   onLibraryChanged: () => void;
   /** Goes up whenever the server says something changed, so the list reloads. */
   changeCount: number;
+  /** True while a scan runs. When it ends, the next scheduled scan times are read again. */
+  scanRunning: boolean;
 }) {
   const [folders, setFolders] = useState<FolderSummary[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -70,12 +74,15 @@ export function SettingsPage({
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<FolderSummary[] | null> => {
     try {
-      setFolders(await api.listFolders());
+      const list = await api.listFolders();
+      setFolders(list);
       setLoadError(null);
+      return list;
     } catch (error) {
       setLoadError(errorMessage(error));
+      return null;
     }
   }, [api]);
 
@@ -95,7 +102,7 @@ export function SettingsPage({
     return () => {
       cancelled = true;
     };
-  }, [api, changeCount]);
+  }, [api, changeCount, scanRunning]);
 
   async function folderAdded(folder: Folder) {
     setPicking(false);
@@ -118,14 +125,17 @@ export function SettingsPage({
     }
   }
 
-  async function optionsSaved(removedModels: number) {
+  async function optionsSaved(removedModels: number, folderId: number) {
     setOptionsId(null);
+    const list = await load();
+    const rescanMinutes = list?.find((folder) => folder.id === folderId)?.rescanMinutes ?? null;
     setNote(
       removedModels > 0
         ? `Options saved. ${plural(removedModels, 'model')} removed from Layerloft. No files were deleted.`
-        : 'Options saved. Select Scan now to pick up new files.',
+        : rescanMinutes === null
+          ? 'Options saved. Select Scan now to pick up new files.'
+          : `Options saved. Layerloft rescans ${describeRescanEvery(rescanMinutes)}. Select Scan now to pick up new files sooner.`,
     );
-    await load();
     onLibraryChanged();
   }
 
@@ -187,6 +197,11 @@ export function SettingsPage({
                 <p className={`folder-status folder-status-${describeWatching(folder).kind}`}>
                   {describeWatching(folder).text}
                 </p>
+                {folder.rescanMinutes !== null && (
+                  <p className="folder-status folder-status-on">
+                    {describeRescan(folder.rescanMinutes, folder.nextRescanAt)}
+                  </p>
+                )}
                 {confirmingId === folder.id && (
                   <p className="folder-confirm" role="alert">
                     Remove this folder? Its {plural(folder.modelCount, 'model')} will be removed
@@ -242,7 +257,7 @@ export function SettingsPage({
                 <FolderOptions
                   folder={folder}
                   update={(changes) => api.updateFolder(folder.id, changes)}
-                  onSaved={(removed) => void optionsSaved(removed)}
+                  onSaved={(removed) => void optionsSaved(removed, folder.id)}
                   onCancel={() => setOptionsId(null)}
                 />
               )}

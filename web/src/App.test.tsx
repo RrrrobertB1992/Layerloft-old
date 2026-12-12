@@ -69,6 +69,7 @@ const plainFolder: Folder = {
   recursive: true,
   extensions: ['.stl'],
   autoScan: true,
+  rescanMinutes: null,
   createdAt: '2026-12-01T10:00:00.000Z',
 };
 
@@ -85,6 +86,7 @@ function folderSummary(overrides: Partial<FolderSummary> = {}): FolderSummary {
     missingCount: 0,
     watching: true,
     watchError: null,
+    nextRescanAt: null,
     ...overrides,
   };
 }
@@ -657,6 +659,47 @@ describe('auto-scan', () => {
     const off = screen.getByRole('checkbox', { name: 'Auto-scan /mnt/nas/stl' });
     expect((on as HTMLInputElement).checked).toBe(true);
     expect((off as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('shows a folder\u2019s scan schedule, and nothing for a folder without one', async () => {
+    const soon = new Date(Date.now() + 40 * 60_000).toISOString();
+    const api = fakeApi({
+      listFolders: vi
+        .fn()
+        .mockResolvedValue([
+          folderSummary({ rescanMinutes: 60, nextRescanAt: soon }),
+          folderSummary({ id: 2, path: '/mnt/nas/stl', autoScan: false, watching: false }),
+        ]),
+    });
+    render(<App api={api} />);
+    goTo('#/settings');
+
+    expect(await screen.findByText(/^Rescans every hour\. Next scan about /)).toBeTruthy();
+    expect(screen.getAllByText(/Rescans every/)).toHaveLength(1);
+  });
+
+  it('says a folder is rescanned on its schedule after the options are saved', async () => {
+    const withSchedule = folderSummary({ autoScan: false, watching: false, rescanMinutes: 15 });
+    const listFolders = vi
+      .fn()
+      .mockResolvedValueOnce([folderSummary({ autoScan: false, watching: false })])
+      .mockResolvedValue([withSchedule]);
+    const updateFolder = vi.fn().mockResolvedValue({ ...withSchedule, removedModels: 0 });
+    render(<App api={fakeApi({ listFolders, updateFolder })} />);
+    goTo('#/settings');
+    fireEvent.click(await screen.findByRole('button', { name: /Options/ }));
+    fireEvent.change(screen.getByRole('combobox', { name: /Rescan on a schedule/ }), {
+      target: { value: '15' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save options' }));
+
+    expect(
+      await screen.findByText(
+        'Options saved. Layerloft rescans every 15 minutes. Select Scan now to pick up new files sooner.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('Options saved. Select Scan now to pick up new files.')).toBeNull();
   });
 
   it('turns auto-scan off and on for a folder, then reloads the list', async () => {

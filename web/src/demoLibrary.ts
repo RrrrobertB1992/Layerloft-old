@@ -232,6 +232,7 @@ export function createDemoLibrary(
       missingCount: inside.filter((model) => model.status === 'missing').length,
       watching: folder.autoScan,
       watchError: null,
+      nextRescanAt: null,
     };
   }
 
@@ -328,6 +329,7 @@ export function createDemoLibrary(
         recursive,
         extensions: [...DEFAULT_FOLDER_EXTENSIONS],
         autoScan: true,
+        rescanMinutes: null,
         createdAt: now().toISOString(),
       };
       folders.push(folder);
@@ -380,6 +382,8 @@ export function createDemoLibrary(
         ...folder,
         recursive: options.recursive ?? folder.recursive,
         autoScan: options.autoScan ?? folder.autoScan,
+        rescanMinutes:
+          options.rescanMinutes === undefined ? folder.rescanMinutes : options.rescanMinutes,
         extensions,
       };
       const after = folders.map((candidate) => (candidate.id === id ? changed : candidate));
@@ -490,6 +494,7 @@ export function createDemoLibrary(
     recursive: true,
     extensions: [...DEFAULT_FOLDER_EXTENSIONS],
     autoScan: true,
+    rescanMinutes: null,
     createdAt: samples[0]?.firstSeenAt ?? now().toISOString(),
   });
   for (const sample of samples) {

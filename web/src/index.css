@@ -1247,3 +1247,9 @@ button.file-link[aria-pressed='true'] {
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
+
+.folder-rescan {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

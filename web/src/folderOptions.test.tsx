@@ -14,11 +14,13 @@ function folder(overrides: Partial<FolderSummary> = {}): FolderSummary {
     recursive: true,
     extensions: DEFAULTS,
     autoScan: false,
+    rescanMinutes: null,
     createdAt: '2026-12-01T10:00:00.000Z',
     modelCount: 10,
     missingCount: 0,
     watching: false,
     watchError: null,
+    nextRescanAt: null,
     ...overrides,
   };
 }
@@ -60,6 +62,41 @@ describe('FolderOptions', () => {
     expect(screen.getByRole('button', { name: 'Save options' }).hasAttribute('disabled')).toBe(
       true,
     );
+  });
+
+  it('offers the schedule choices, and saves the one picked', async () => {
+    const { update } = setup(0);
+    const select = screen.getByRole('combobox', {
+      name: /Rescan on a schedule/,
+    }) as HTMLSelectElement;
+
+    expect(select.value).toBe('');
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      'Off',
+      'every 15 minutes',
+      'every hour',
+      'every 6 hours',
+      'every day',
+    ]);
+    fireEvent.change(select, { target: { value: '60' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save options' }));
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    expect(update.mock.calls[1]?.[0]).toMatchObject({ rescanMinutes: 60 });
+  });
+
+  it('turns the schedule off again with null', async () => {
+    const { update } = setup(0, folder({ rescanMinutes: 360 }));
+    const select = screen.getByRole('combobox', {
+      name: /Rescan on a schedule/,
+    }) as HTMLSelectElement;
+    expect(select.value).toBe('360');
+
+    fireEvent.change(select, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save options' }));
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    expect(update.mock.calls[1]?.[0]).toMatchObject({ rescanMinutes: null });
   });
 
   it('shows a type that is not in the list, so it is not lost', () => {

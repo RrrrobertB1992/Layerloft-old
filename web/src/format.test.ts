@@ -6,6 +6,8 @@ import {
   formatShortDate,
   parentFolder,
   summarizeScan,
+  describeRescan,
+  describeRescanEvery,
 } from './format';
 
 describe('formatBytes', () => {
@@ -81,5 +83,34 @@ describe('summarizeScan', () => {
     expect(summarizeScan({ ...empty, updated: 1, moved: 3, restored: 1 })).toBe(
       '1 updated, 3 moved, 1 restored',
     );
+  });
+});
+
+describe('describeRescanEvery', () => {
+  it('says the choices the way a person does', () => {
+    expect(describeRescanEvery(15)).toBe('every 15 minutes');
+    expect(describeRescanEvery(60)).toBe('every hour');
+    expect(describeRescanEvery(360)).toBe('every 6 hours');
+    expect(describeRescanEvery(1440)).toBe('every day');
+  });
+});
+
+describe('describeRescan', () => {
+  const now = new Date('2026-12-12T15:00:00');
+
+  it('says when the next scan is, as a time today', () => {
+    expect(describeRescan(60, '2026-12-12T15:40:00', now, 'en-US')).toBe(
+      'Rescans every hour. Next scan about 3:40 PM.',
+    );
+  });
+
+  it('adds the day when the next scan is not today', () => {
+    expect(describeRescan(1440, '2026-12-13T09:05:00', now, 'en-US')).toBe(
+      'Rescans every day. Next scan about Dec 13, 9:05 AM.',
+    );
+  });
+
+  it('leaves the time out when it is not known', () => {
+    expect(describeRescan(15, null, now)).toBe('Rescans every 15 minutes.');
   });
 });
