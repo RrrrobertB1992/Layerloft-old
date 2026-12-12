@@ -5,6 +5,7 @@ import {
   demoPartPath,
   demoPicturePath,
   type FileInfoResponse,
+  type ScanProgressEvent,
   type SamplesResponse,
   thumbnailFolder,
 } from '@layerloft/shared';
@@ -24,8 +25,46 @@ function demoThumbnailUrl(key: string): string {
  * are kept in memory only and are gone when the page is reloaded. Nothing is
  * saved anywhere, and nothing is sent anywhere except requests for the demo's
  * own files.
+ *
+ * A scan of the demo takes a moment, with the same progress display as a real
+ * one, so people can see how it looks. `stepMs` is how long each step takes.
  */
-export function createDemoApi(dataUrl = './demo-data.json'): LibraryApi {
+export function createDemoApi(dataUrl = './demo-data.json', stepMs = 100): LibraryApi {
+  const progressListeners = new Set<(event: ScanProgressEvent) => void>();
+
+  function sendProgress(event: ScanProgressEvent): void {
+    for (const listener of progressListeners) {
+      listener(event);
+    }
+  }
+
+  /** Pretends to work through the folders and files, one step at a time. */
+  async function pretendToScan(fileCount: number): Promise<void> {
+    const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, stepMs));
+    const steps = Math.max(1, Math.min(fileCount, 3));
+    try {
+      sendProgress({
+        scanning: true,
+        progress: { phase: 'finding', done: fileCount, total: null, current: '/home/demo/Models' },
+      });
+      await pause();
+      for (let step = 0; step <= steps; step++) {
+        sendProgress({
+          scanning: true,
+          progress: {
+            phase: 'hashing',
+            done: Math.round((fileCount * step) / steps),
+            total: fileCount,
+            current: null,
+          },
+        });
+        await pause();
+      }
+    } finally {
+      sendProgress({ scanning: false, progress: null });
+    }
+  }
+
   let loading: Promise<DemoLibrary> | undefined;
   let library: DemoLibrary | undefined;
 
@@ -61,15 +100,29 @@ export function createDemoApi(dataUrl = './demo-data.json'): LibraryApi {
   return {
     listModels: () => run((current) => current.listModels()),
     listSamples: () => run((current) => current.listSamples()),
-    scan: () => run((current) => current.scan()),
+    scan: async () => {
+      const current = await ready();
+      if (stepMs > 0) {
+        await pretendToScan((await current.listModels()).length);
+      }
+      return current.scan();
+    },
     listFolders: () => run((current) => current.listFolders()),
     addFolder: (path, recursive) => run((current) => current.addFolder(path, recursive)),
     removeFolder: (id) => run((current) => current.removeFolder(id)),
     browse: (path) => run((current) => current.browse(path)),
     setFolderAutoScan: (id, autoScan) => run((current) => current.setFolderAutoScan(id, autoScan)),
     updateFolder: (id, changes) => run((current) => current.updateFolder(id, changes)),
-    // Every change is made in this page, so there is nothing else to listen to.
-    subscribe: () => () => undefined,
+    // Every change is made in this page. Only the pretend scan has something to report.
+    subscribe: (_onChange, onScanProgress) => {
+      if (onScanProgress === undefined) {
+        return () => undefined;
+      }
+      progressListeners.add(onScanProgress);
+      return () => {
+        progressListeners.delete(onScanProgress);
+      };
+    },
     listNotes: () => run((current) => current.listNotes()),
     getNotes: (modelId) => run((current) => current.getNotes(modelId)),
     setNotes: (modelId, text) => run((current) => current.setNotes(modelId, text)),

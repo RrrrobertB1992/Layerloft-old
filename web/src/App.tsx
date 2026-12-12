@@ -1,6 +1,7 @@
 import {
   APP_NAME,
   type Model,
+  type ScanProgress,
   type ScanSummary,
   type Tag,
   type TagSummary,
@@ -26,6 +27,7 @@ import { SortControl } from './components/SortControl';
 import { loadSort, saveSort, sortModels, type Sort } from './sort';
 import { TagFilter } from './components/TagFilter';
 import { ThumbnailSizeSlider } from './components/ThumbnailSizeSlider';
+import { ScanProgressNote } from './components/ScanProgressNote';
 import { summarizeScan } from './format';
 import { loadGridSize, saveGridSize, type SizeId } from './thumbnailSizes';
 import { findDuplicates, groupCopies } from './duplicates';
@@ -129,6 +131,8 @@ export function App({ api }: { api: LibraryApi }) {
   const [gridSize, setGridSize] = useState<SizeId>(loadGridSize);
   const [sort, setSort] = useState<Sort>(loadSort);
   const [scanning, setScanning] = useState(false);
+  // Where a scan is, from the server. It also covers scans that started by themselves.
+  const [scanProgress, setScanProgress] = useState<ScanProgress | null>(null);
   const [lastScan, setLastScan] = useState<ScanSummary | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [route, setRoute] = useState(readRoute);
@@ -194,10 +198,13 @@ export function App({ api }: { api: LibraryApi }) {
   // The server tells us when an automatic scan or a folder change updated the
   // library, so the page stays current without a reload.
   useEffect(() => {
-    return api.subscribe(() => {
-      setChangeCount((count) => count + 1);
-      void refresh();
-    });
+    return api.subscribe(
+      () => {
+        setChangeCount((count) => count + 1);
+        void refresh();
+      },
+      (event) => setScanProgress(event.scanning ? event.progress : null),
+    );
   }, [api, refresh]);
 
   function retry() {
@@ -391,13 +398,18 @@ export function App({ api }: { api: LibraryApi }) {
       <header className="header">
         <h1>{APP_NAME}</h1>
         <div className="header-actions">
-          {lastScan !== null && (
+          {scanProgress !== null && <ScanProgressNote progress={scanProgress} />}
+          {scanProgress === null && lastScan !== null && (
             <span className="scan-note" role="status">
               Scan finished: {summarizeScan(lastScan)}
             </span>
           )}
-          <button type="button" onClick={() => void runScan()} disabled={scanning}>
-            {scanning ? 'Scanning…' : 'Scan now'}
+          <button
+            type="button"
+            onClick={() => void runScan()}
+            disabled={scanning || scanProgress !== null}
+          >
+            {scanning || scanProgress !== null ? 'Scanning…' : 'Scan now'}
           </button>
           {inSettings ? (
             <a className="button-link" href={libraryAddress}>

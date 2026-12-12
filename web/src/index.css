@@ -124,6 +124,25 @@ button:disabled {
   color: var(--text-muted);
 }
 
+.scan-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scan-progress progress {
+  width: 8rem;
+}
+
+.scan-file {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
 .size-slider {
   display: flex;
   align-items: center;

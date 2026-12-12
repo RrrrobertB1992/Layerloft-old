@@ -1,4 +1,4 @@
-import type { ScanSummary } from '@layerloft/shared';
+import type { ScanProgress, ScanSummary } from '@layerloft/shared';
 
 /** File size in bytes as a short label, for example "4.2 MB". */
 export function formatBytes(bytes: number): string {
@@ -58,4 +58,26 @@ export function summarizeScan(summary: ScanSummary): string {
   if (summary.restored > 0) parts.push(`${summary.restored} restored`);
   if (summary.markedMissing > 0) parts.push(`${summary.markedMissing} missing`);
   return parts.length > 0 ? parts.join(', ') : 'No changes';
+}
+
+/** What a running scan is doing, for example "Hashing files: 412 of 1,030". */
+export function describeScanProgress(progress: ScanProgress): string {
+  const count = (n: number): string => n.toLocaleString('en-US');
+  switch (progress.phase) {
+    case 'finding':
+      return `Looking for files: ${count(progress.done)} found`;
+    case 'zips':
+      return `Reading zips: ${count(progress.done)} of ${count(progress.total ?? progress.done)}`;
+    case 'hashing':
+      return `Hashing files: ${count(progress.done)} of ${count(progress.total ?? progress.done)}`;
+    case 'saving':
+      return 'Saving the changes…';
+  }
+}
+
+/** The last part of a path, for example "puzzle.zip". Understands both / and \\ separators. */
+export function lastPathPart(filePath: string): string {
+  const trimmed = filePath.replace(/[\\/]+$/, '');
+  const index = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
+  return trimmed.slice(index + 1);
 }

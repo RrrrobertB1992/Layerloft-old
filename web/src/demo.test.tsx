@@ -45,8 +45,8 @@ describe('the demo', () => {
     expect(within(filter).getByRole('button', { name: /^Untagged/ }).textContent).toContain('2');
 
     fireEvent.click(screen.getByRole('button', { name: 'Scan now' }));
-    expect(await screen.findByRole('status')).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toMatch(/Scan finished/);
+    // The demo scan takes a moment, with a progress display, like a real one.
+    expect(await screen.findByText(/Scan finished/)).toBeTruthy();
   });
 
   it('has the same Settings page as the real app', async () => {

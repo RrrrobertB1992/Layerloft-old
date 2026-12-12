@@ -83,8 +83,8 @@ The rest can be done in any order.
 - [ ] Automatic rescans
   - [x] Watch a folder for changes, with a per-folder Auto-scan switch on the Settings page. Network drives often send no change notices, so those need a manual scan.
   - [ ] Rescan on a schedule, for folders that can't be watched (such as network drives)
-- [ ] Scan progress while a scan runs
-- [ ] Detect ZIP, 3MF and other containers during a scan (shared with area 3). Zips are done, in the same PR as the zip scanner in area 3.
+- [~] Scan progress while a scan runs. The header shows what the scan is doing (looking for files, reading zips, hashing files, saving), how many files are done out of the total, a bar, and the file it is on. It also shows scans that start by themselves (Auto-scan), and the **Scan now** button waits while any scan runs. The server tells the open pages over the same event stream as library changes (`scan-progress`, at most 5 times a second). The demo shows a short pretend scan with the same display.
+- [x] Detect ZIP, 3MF and other containers during a scan (shared with area 3). Zips are done, in the same PR as the zip scanner in area 3. A 3MF is read in the background after the scan (area 3). Other containers (7z, rar) are not planned, because they would need a new dependency.
 
 ## 5. Watched folders and adding models
 

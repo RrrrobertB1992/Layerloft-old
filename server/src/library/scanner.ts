@@ -6,6 +6,7 @@ import {
   ZIP_EXTENSION,
   type Folder,
   type ModelPartInfo,
+  type ScanProgress,
   type ScanSummary,
 } from '@layerloft/shared';
 import type { Db } from '../db/database.js';
@@ -25,6 +26,8 @@ export interface ScanOptions {
   now?: () => Date;
   /** How many files to hash at the same time. */
   hashConcurrency?: number;
+  /** Called as the scan moves along, so a page can show where it is. */
+  onProgress?: (progress: ScanProgress) => void;
 }
 
 interface FileInfo {
@@ -92,11 +95,13 @@ async function walkFolder(
   folder: Folder,
   found: Map<string, FileInfo>,
   errors: string[],
+  onFolder?: (dir: string) => void,
 ): Promise<void> {
   const extensions = new Set(folder.extensions);
   const pending = [folder.path];
 
   for (let dir = pending.pop(); dir !== undefined; dir = pending.pop()) {
+    onFolder?.(dir);
     let entries;
     try {
       entries = await readdir(dir, { withFileTypes: true });
@@ -170,10 +175,14 @@ export async function scanLibrary(db: Db, options: ScanOptions = {}): Promise<Sc
     errors: [],
   };
 
+  const report = (progress: ScanProgress): void => options.onProgress?.(progress);
+
   // 1. Find the files that are in the watched folders right now.
   const found = new Map<string, FileInfo>();
   for (const folder of listFolders(db)) {
-    await walkFolder(folder, found, summary.errors);
+    await walkFolder(folder, found, summary.errors, (dir) =>
+      report({ phase: 'finding', done: found.size, total: null, current: dir }),
+    );
   }
 
   // 2. Compare them with what the library already knows.
@@ -213,13 +222,17 @@ export async function scanLibrary(db: Db, options: ScanOptions = {}): Promise<Sc
   const zipParts = new Map<string, ModelPartInfo[]>();
   const unreadableZips = new Set<string>();
   const zips = [...changed.map((entry) => entry.file), ...newFiles].filter(isZip);
+  let zipsDone = 0;
   await mapLimit(zips, options.hashConcurrency ?? 4, async (file) => {
+    report({ phase: 'zips', done: zipsDone, total: zips.length, current: file.path });
     try {
       zipParts.set(file.path, await listZipModels(file.path));
     } catch (error) {
       unreadableZips.add(file.path);
       summary.errors.push(`Cannot read zip ${file.path}: ${errorMessage(error)}`);
     }
+    zipsDone++;
+    report({ phase: 'zips', done: zipsDone, total: zips.length, current: file.path });
   });
   // A zip that cannot be read right now (for example one still being
   // downloaded) is left as it is and tried again on the next scan.
@@ -231,15 +244,20 @@ export async function scanLibrary(db: Db, options: ScanOptions = {}): Promise<Sc
 
   // 4. Hash the files that are new or changed.
   const toHash = [...changed.map((entry) => entry.file), ...newFiles];
+  let hashDone = 0;
   const hashedFiles = await mapLimit(
     toHash,
     options.hashConcurrency ?? 4,
     async (file): Promise<HashedFile | null> => {
+      report({ phase: 'hashing', done: hashDone, total: toHash.length, current: file.path });
       try {
         return { ...file, hash: await hashFile(file.path) };
       } catch (error) {
         summary.errors.push(`Cannot read ${file.path}: ${errorMessage(error)}`);
         return null;
+      } finally {
+        hashDone++;
+        report({ phase: 'hashing', done: hashDone, total: toHash.length, current: file.path });
       }
     },
   );
@@ -251,6 +269,7 @@ export async function scanLibrary(db: Db, options: ScanOptions = {}): Promise<Sc
   }
 
   // 5. Write all changes at once.
+  report({ phase: 'saving', done: 0, total: null, current: null });
   const timestamp = now();
   db.transaction(() => {
     for (const model of unchanged) {

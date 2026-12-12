@@ -8,6 +8,9 @@ import {
   DEFAULT_FOLDER_EXTENSIONS,
   LIBRARY_CHANGED_EVENT,
   MAX_NOTES_LENGTH,
+  SCAN_PROGRESS_EVENT,
+  type ScanProgress,
+  type ScanProgressEvent,
   type AllNotesResponse,
   type FileInfoResponse,
   MAX_TAG_NAME_LENGTH,
@@ -204,6 +207,45 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     }
   }
 
+  // Where the running scan is, or null when no scan runs.
+  let scanProgress: ScanProgress | null = null;
+  let progressSentAt = 0;
+
+  function writeProgress(client: ServerResponse): void {
+    const event: ScanProgressEvent = { scanning: scanProgress !== null, progress: scanProgress };
+    client.write(`event: ${SCAN_PROGRESS_EVENT}\ndata: ${JSON.stringify(event)}\n\n`);
+  }
+
+  /** Tells every open page where the scan is. Small steps are sent at most 5 times a second. */
+  function sendProgress(always: boolean): void {
+    const time = Date.now();
+    if (!always && time - progressSentAt < 200) {
+      return;
+    }
+    progressSentAt = time;
+    for (const client of eventClients) {
+      writeProgress(client);
+    }
+  }
+
+  /** Scans the library, and tells the open pages how it goes. */
+  async function scanWithProgress(): Promise<ScanSummary> {
+    scanProgress = { phase: 'finding', done: 0, total: null, current: null };
+    sendProgress(true);
+    try {
+      return await scanLibrary(db, {
+        onProgress: (progress) => {
+          const newPhase = scanProgress?.phase !== progress.phase;
+          scanProgress = progress;
+          sendProgress(newPhase);
+        },
+      });
+    } finally {
+      scanProgress = null;
+      sendProgress(true);
+    }
+  }
+
   function scanChangedSomething(summary: ScanSummary): boolean {
     const { added, updated, moved, restored, markedMissing } = summary;
     return added + updated + moved + restored + markedMissing > 0;
@@ -374,7 +416,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     }
     scanning = true;
     try {
-      const summary = await scanLibrary(db);
+      const summary = await scanWithProgress();
       for (const message of summary.errors) {
         app.log.warn(message);
       }
@@ -436,6 +478,10 @@ export function buildServer(options: ServerOptions): FastifyInstance {
       Connection: 'keep-alive',
     });
     response.write(': connected\n\n');
+    if (scanProgress !== null) {
+      // A page opened while a scan runs shows it right away.
+      writeProgress(response);
+    }
     eventClients.add(response);
     const keepAlive = setInterval(() => response.write(': keep-alive\n\n'), 25_000);
     request.raw.on('close', () => {
@@ -1393,7 +1439,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     }
     scanning = true;
     try {
-      const summary = await scanLibrary(db);
+      const summary = await scanWithProgress();
       if (scanChangedSomething(summary)) {
         notifyChanged();
       }

@@ -1,5 +1,7 @@
 import {
   LIBRARY_CHANGED_EVENT,
+  SCAN_PROGRESS_EVENT,
+  type ScanProgressEvent,
   type BrowseResponse,
   type FileInfoResponse,
   type GcodeInfoResponse,
@@ -58,9 +60,10 @@ export interface LibraryApi {
   /**
    * Calls `onChange` whenever the library or the watched folders change on the
    * server, for example after an automatic scan. Returns a function that stops
-   * listening.
+   * listening. `onScanProgress` hears where a running scan is, including a scan
+   * that someone else started or that started by itself.
    */
-  subscribe(onChange: () => void): () => void;
+  subscribe(onChange: () => void, onScanProgress?: (event: ScanProgressEvent) => void): () => void;
   /** Every tag with how many models have it. */
   listTags(): Promise<TagSummary[]>;
   /** Makes a tag. Rejects if the name is not allowed or is taken. */
@@ -160,10 +163,19 @@ export const httpApi: LibraryApi = {
   async updateFolder(id, changes) {
     return await request<UpdateFolderResponse>(`/api/folders/${id}`, jsonBody('PATCH', changes));
   },
-  subscribe(onChange) {
+  subscribe(onChange, onScanProgress) {
     // The browser reconnects by itself if the connection drops.
     const source = new EventSource('/api/events');
     source.addEventListener(LIBRARY_CHANGED_EVENT, onChange);
+    if (onScanProgress !== undefined) {
+      source.addEventListener(SCAN_PROGRESS_EVENT, (event) => {
+        try {
+          onScanProgress(JSON.parse((event as MessageEvent<string>).data) as ScanProgressEvent);
+        } catch {
+          // A message that is not understood is skipped.
+        }
+      });
+    }
     return () => source.close();
   },
   async listTags() {

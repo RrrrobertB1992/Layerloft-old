@@ -299,6 +299,29 @@ export interface SamplesResponse {
   samples: Model[];
 }
 
+/** The part of a scan that is running. */
+export type ScanPhase = 'finding' | 'zips' | 'hashing' | 'saving';
+
+/** Where a running scan is. */
+export interface ScanProgress {
+  phase: ScanPhase;
+  /** How many files are done in this phase (found so far, while finding). */
+  done: number;
+  /** How many files this phase has in all, or null when that is not known yet. */
+  total: number | null;
+  /** The file or folder being worked on, or null. */
+  current: string | null;
+}
+
+/** What the server sends while a scan runs, and once more when it is over (`scanning` false). */
+export interface ScanProgressEvent {
+  scanning: boolean;
+  progress: ScanProgress | null;
+}
+
+/** The name of the server event that carries a `ScanProgressEvent`. */
+export const SCAN_PROGRESS_EVENT = 'scan-progress';
+
 /** What a scan changed. */
 export interface ScanSummary {
   /** New files added to the library. */
