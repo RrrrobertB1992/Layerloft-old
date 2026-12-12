@@ -51,6 +51,7 @@ export function SettingsPage({
   onLibraryChanged,
   changeCount,
   scanRunning,
+  readOnly = false,
 }: {
   api: LibraryApi;
   /** Whether Layerloft has sample models to show. */
@@ -65,6 +66,8 @@ export function SettingsPage({
   changeCount: number;
   /** True while a scan runs. When it ends, the next scheduled scan times are read again. */
   scanRunning: boolean;
+  /** Show everything but no way to change the library's folders, tags, or the thumbnail limit. */
+  readOnly?: boolean;
 }) {
   const [folders, setFolders] = useState<FolderSummary[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -213,12 +216,13 @@ export function SettingsPage({
                 <input
                   type="checkbox"
                   checked={folder.autoScan}
+                  disabled={readOnly}
                   onChange={(event) => void changeAutoScan(folder, event.target.checked)}
                   aria-label={`Auto-scan ${folder.path}`}
                 />
                 Auto-scan
               </label>
-              {confirmingId === folder.id ? (
+              {readOnly ? null : confirmingId === folder.id ? (
                 <div className="folder-actions">
                   <button type="button" onClick={() => setConfirmingId(null)}>
                     Cancel
@@ -266,7 +270,7 @@ export function SettingsPage({
         </ul>
       )}
 
-      {!picking && (
+      {!picking && !readOnly && (
         <button
           type="button"
           className="add-folder"
@@ -286,7 +290,12 @@ export function SettingsPage({
         />
       )}
 
-      <TagSettings api={api} changeCount={changeCount} onChanged={onLibraryChanged} />
+      <TagSettings
+        api={api}
+        changeCount={changeCount}
+        onChanged={onLibraryChanged}
+        readOnly={readOnly}
+      />
 
       {hasSamples && (
         <>
@@ -307,7 +316,7 @@ export function SettingsPage({
       )}
 
       <SearchSettings mode={searchMode} onChange={onSearchModeChange} />
-      <ThumbnailSettings api={api} />
+      <ThumbnailSettings api={api} readOnly={readOnly} />
       <PreviewSettings />
       <PictureSettings />
     </section>

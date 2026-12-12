@@ -93,6 +93,8 @@ describe('duplicates in the library', () => {
   function fakeApi(models: Model[]): LibraryApi {
     return {
       listModels: vi.fn().mockResolvedValue(models),
+      getAuth: () =>
+        Promise.resolve({ configured: true, signedIn: true, canChange: true, canSetUp: false }),
       listSamples: vi.fn().mockResolvedValue([]),
       listTags: vi.fn().mockResolvedValue([]),
       listNotes: vi.fn().mockResolvedValue([]),

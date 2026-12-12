@@ -181,7 +181,7 @@ describe('the schedule in the server', () => {
     vi.useRealTimers();
     root = mkdtempSync(path.join(tmpdir(), 'layerloft-rescan-'));
     writeFileSync(path.join(root, 'a.stl'), 'a');
-    app = buildServer({ db, watch: true });
+    app = buildServer({ openForTests: true, db, watch: true });
   });
 
   afterEach(async () => {

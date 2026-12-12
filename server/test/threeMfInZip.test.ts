@@ -59,7 +59,7 @@ describe('3MF files inside zips in the library', () => {
     mkdirSync(library);
     mkdirSync(samples);
     db = openDatabase(':memory:');
-    app = buildServer({ db, samplesDir: samples, filesDir: files });
+    app = buildServer({ openForTests: true, db, samplesDir: samples, filesDir: files });
   });
   afterEach(async () => {
     await app.close();

@@ -11,7 +11,7 @@ import { pieceThumbnailKey } from '../src/thumbnails/pieceHash.js';
 
 // The real sample zip with one of every case, in the repo's own samples folder.
 const samples = path.resolve(import.meta.dirname, '../../samples');
-const app = buildServer({ db: openDatabase(':memory:'), samplesDir: samples });
+const app = buildServer({ openForTests: true, db: openDatabase(':memory:'), samplesDir: samples });
 const out = mkdtempSync(path.join(tmpdir(), 'layerloft-aio-'));
 
 afterAll(async () => {

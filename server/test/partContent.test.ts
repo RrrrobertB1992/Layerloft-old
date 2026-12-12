@@ -15,6 +15,7 @@ let samples: string;
 
 function start(maxPartBytes?: number) {
   app = buildServer({
+    openForTests: true,
     db: openDatabase(':memory:'),
     samplesDir: samples,
     ...(maxPartBytes === undefined ? {} : { maxPartBytes }),

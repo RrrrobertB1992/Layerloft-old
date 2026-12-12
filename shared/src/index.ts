@@ -334,6 +334,31 @@ export interface ScanProgressEvent {
 /** The name of the server event that carries a `ScanProgressEvent`. */
 export const SCAN_PROGRESS_EVENT = 'scan-progress';
 
+/** The shortest and longest owner password. */
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 200;
+
+/**
+ * Who is looking, and whether they may change things. Anyone can look at the
+ * library. Changing anything needs the owner's login, and until a password is
+ * set, only the computer that runs the server can change things.
+ */
+export interface AuthStatus {
+  /** True once the owner has set a password. */
+  configured: boolean;
+  /** True when this browser is logged in as the owner. */
+  signedIn: boolean;
+  /** True when this browser may change things now. */
+  canChange: boolean;
+  /** True when no password is set yet and this request may set one (it comes from the server's own computer). */
+  canSetUp: boolean;
+}
+
+/** Request body of `POST /api/auth/setup` and `POST /api/auth/login`. */
+export interface PasswordRequest {
+  password: string;
+}
+
 /** What a scan changed. */
 export interface ScanSummary {
   /** New files added to the library. */

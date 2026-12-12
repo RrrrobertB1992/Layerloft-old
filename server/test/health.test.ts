@@ -6,7 +6,7 @@ import { openDatabase } from '../src/db/database.js';
 
 describe('GET /api/health', () => {
   it('reports that the server is running', async () => {
-    const app = buildServer({ db: openDatabase(':memory:') });
+    const app = buildServer({ openForTests: true, db: openDatabase(':memory:') });
     const response = await app.inject({ method: 'GET', url: '/api/health' });
 
     expect(response.statusCode).toBe(200);

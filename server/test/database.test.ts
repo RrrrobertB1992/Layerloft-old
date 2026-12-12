@@ -34,6 +34,7 @@ describe('openDatabase', () => {
       'models',
       'part_info',
       'part_pictures',
+      'sessions',
       'settings',
       'tags',
     ]);

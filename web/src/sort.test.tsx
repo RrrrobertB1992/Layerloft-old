@@ -100,6 +100,8 @@ describe('the sort control in the library', () => {
   function fakeApi(): LibraryApi {
     return {
       listModels: vi.fn().mockResolvedValue([cherry, apple, Banana]),
+      getAuth: () =>
+        Promise.resolve({ configured: true, signedIn: true, canChange: true, canSetUp: false }),
       listSamples: vi.fn().mockResolvedValue([]),
       listTags: vi.fn().mockResolvedValue([]),
       listNotes: vi.fn().mockResolvedValue([]),

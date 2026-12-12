@@ -97,6 +97,7 @@ import {
   readZipModelEntry,
   ZipEntryError,
 } from './library/zip.js';
+import { registerAuth } from './auth/routes.js';
 import { RescanSchedule } from './library/rescanSchedule.js';
 import { FolderWatchers } from './library/watcher.js';
 import {
@@ -121,6 +122,11 @@ export interface ServerOptions {
   /** The library database. The server closes it when the server closes. */
   db: Db;
   logger?: boolean;
+  /**
+   * For tests of other features only: skips the owner login so requests can
+   * change things. Never set by the real server.
+   */
+  openForTests?: boolean;
   /** Folder with the sample models. Without it there are no samples. */
   samplesDir?: string;
   /** Folder with the built web UI. It is served at / if the folder exists. */
@@ -175,6 +181,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     // them, so a typo like "recursve" would be ignored. Reject them instead.
     ajv: { customOptions: { removeAdditional: false } },
   });
+  registerAuth(app, db, undefined, options.openForTests === true);
   let scanning = false;
   // The samples never change while the server runs, so look at them once.
   let samples: Promise<Model[]> | undefined;

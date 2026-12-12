@@ -87,7 +87,7 @@ describe('GET /api/events: scan progress', () => {
   it('tells open pages when a scan starts, how it goes, and that it is over', async () => {
     writeFileSync(path.join(root, 'a.stl'), 'a');
     watchRoot();
-    const app = buildServer({ db });
+    const app = buildServer({ openForTests: true, db });
     try {
       const address = await app.listen({ host: '127.0.0.1', port: 0 });
       let received = '';
@@ -121,7 +121,7 @@ describe('GET /api/events: scan progress', () => {
   it('gives a page that opens in the middle of a scan the state right away', async () => {
     writeFileSync(path.join(root, 'a.stl'), 'a');
     watchRoot();
-    const app = buildServer({ db });
+    const app = buildServer({ openForTests: true, db });
     try {
       const address = await app.listen({ host: '127.0.0.1', port: 0 });
       const scan = app.inject({ method: 'POST', url: '/api/scan' });

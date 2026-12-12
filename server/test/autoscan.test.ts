@@ -14,7 +14,7 @@ let db: Db;
 let root: string;
 
 function start(options: Partial<ServerOptions> = {}): void {
-  app = buildServer({ db, watch: true, autoScanDelayMs: 50, ...options });
+  app = buildServer({ openForTests: true, db, watch: true, autoScanDelayMs: 50, ...options });
 }
 
 beforeEach(() => {

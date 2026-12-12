@@ -15,12 +15,15 @@ export function TagSettings({
   api,
   changeCount,
   onChanged,
+  readOnly = false,
 }: {
   api: LibraryApi;
   /** Goes up whenever the server says something changed, so the list reloads. */
   changeCount: number;
   /** Called after a tag was made, renamed or deleted, so the library can reload. */
   onChanged: () => void;
+  /** Show the tags, but no way to change them, for someone who is not signed in. */
+  readOnly?: boolean;
 }) {
   const [tags, setTags] = useState<TagSummary[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -158,7 +161,8 @@ export function TagSettings({
                   </p>
                 )}
               </div>
-              {renamingId !== tag.id &&
+              {!readOnly &&
+                renamingId !== tag.id &&
                 (confirmingId === tag.id ? (
                   <div className="folder-actions">
                     <button type="button" onClick={() => setConfirmingId(null)}>
@@ -200,17 +204,19 @@ export function TagSettings({
         </ul>
       )}
 
-      <form className="tag-add" onSubmit={(event) => void create(event)}>
-        <input
-          type="text"
-          value={newName}
-          maxLength={MAX_TAG_NAME_LENGTH}
-          placeholder="New tag name"
-          aria-label="New tag name"
-          onChange={(event) => setNewName(event.target.value)}
-        />
-        <button type="submit">Make tag</button>
-      </form>
+      {!readOnly && (
+        <form className="tag-add" onSubmit={(event) => void create(event)}>
+          <input
+            type="text"
+            value={newName}
+            maxLength={MAX_TAG_NAME_LENGTH}
+            placeholder="New tag name"
+            aria-label="New tag name"
+            onChange={(event) => setNewName(event.target.value)}
+          />
+          <button type="submit">Make tag</button>
+        </form>
+      )}
     </>
   );
 }

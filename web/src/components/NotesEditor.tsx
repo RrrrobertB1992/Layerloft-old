@@ -21,6 +21,8 @@ export function clearNoteDrafts(): void {
 export interface NotesEditing {
   load: () => Promise<string>;
   save: (text: string) => Promise<string>;
+  /** True when the note can be read but not changed, for someone who is not signed in. */
+  readOnly?: boolean;
 }
 
 /**
@@ -133,9 +135,11 @@ export function NotesEditor({ modelId, notes }: { modelId: number; notes: NotesE
     return (
       <div className="notes">
         {saved === '' ? <p className="notes-empty">No notes yet.</p> : <NoteText text={saved} />}
-        <button type="button" onClick={startEditing}>
-          {saved === '' ? 'Add notes' : 'Edit notes'}
-        </button>
+        {notes.readOnly !== true && (
+          <button type="button" onClick={startEditing}>
+            {saved === '' ? 'Add notes' : 'Edit notes'}
+          </button>
+        )}
       </div>
     );
   }

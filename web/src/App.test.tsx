@@ -101,6 +101,11 @@ function goTo(hash: string) {
 function fakeApi(overrides: Partial<LibraryApi> = {}): LibraryApi {
   return {
     listModels: vi.fn().mockResolvedValue([benchy, gear, clip]),
+    getAuth: () =>
+      Promise.resolve({ configured: true, signedIn: true, canChange: true, canSetUp: false }),
+    setUpPassword: vi.fn(),
+    signIn: vi.fn(),
+    signOut: vi.fn(),
     listSamples: vi.fn().mockResolvedValue([]),
     scan: vi.fn().mockResolvedValue(noChanges),
     listFolders: vi.fn().mockResolvedValue([]),

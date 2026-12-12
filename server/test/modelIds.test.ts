@@ -13,7 +13,7 @@ let app: FastifyInstance;
 let root: string;
 
 beforeEach(() => {
-  app = buildServer({ db: openDatabase(':memory:') });
+  app = buildServer({ openForTests: true, db: openDatabase(':memory:') });
   root = mkdtempSync(path.join(tmpdir(), 'layerloft-model-ids-'));
   writeFileSync(path.join(root, 'cone.stl'), 'solid cone\nendsolid cone\n');
   writeFileSync(path.join(root, 'print.gcode'), 'G28\n');

@@ -67,6 +67,8 @@ describe('lastPathPart', () => {
 function appWith(subscribeImpl: LibraryApi['subscribe']): void {
   const api = {
     listModels: vi.fn().mockResolvedValue([benchy]),
+    getAuth: () =>
+      Promise.resolve({ configured: true, signedIn: true, canChange: true, canSetUp: false }),
     listSamples: vi.fn().mockResolvedValue([]),
     scan: vi.fn().mockResolvedValue(noChanges),
     listFolders: vi.fn().mockResolvedValue([]),
