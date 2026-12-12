@@ -20,6 +20,7 @@ interface FolderRow {
   recursive: number;
   extensions: string;
   auto_scan: number;
+  rescan_minutes: number | null;
   created_at: string;
 }
 
@@ -74,6 +75,7 @@ function toFolder(row: FolderRow): Folder {
     recursive: row.recursive === 1,
     extensions: row.extensions.split(','),
     autoScan: row.auto_scan === 1,
+    rescanMinutes: row.rescan_minutes,
     createdAt: row.created_at,
   };
 }
@@ -143,7 +145,9 @@ export function folderCovers(folder: Folder, filePath: string): boolean {
   return folder.recursive || path.dirname(relative) === '.';
 }
 
-export function listFolderSummaries(db: Db): Omit<FolderSummary, 'watching' | 'watchError'>[] {
+export function listFolderSummaries(
+  db: Db,
+): Omit<FolderSummary, 'watching' | 'watchError' | 'nextRescanAt'>[] {
   const folders = listFolders(db);
   const models = listModels(db);
   return folders.map((folder) => {
@@ -177,7 +181,12 @@ export function folderScans(folder: Folder, filePath: string): boolean {
 export function updateFolder(
   db: Db,
   id: number,
-  changes: { autoScan?: boolean; recursive?: boolean; extensions?: string[] },
+  changes: {
+    autoScan?: boolean;
+    rescanMinutes?: number | null;
+    recursive?: boolean;
+    extensions?: string[];
+  },
   dryRun = false,
 ): { folder: Folder; removedModels: number } | null {
   return db.transaction(() => {
@@ -189,6 +198,8 @@ export function updateFolder(
     const after: Folder = {
       ...before,
       autoScan: changes.autoScan ?? before.autoScan,
+      rescanMinutes:
+        changes.rescanMinutes === undefined ? before.rescanMinutes : changes.rescanMinutes,
       recursive: changes.recursive ?? before.recursive,
       extensions: changes.extensions ?? before.extensions,
     };
@@ -220,8 +231,14 @@ export function updateFolder(
 
     if (!dryRun) {
       db.prepare(
-        'UPDATE folders SET auto_scan = ?, recursive = ?, extensions = ? WHERE id = ?',
-      ).run(after.autoScan ? 1 : 0, after.recursive ? 1 : 0, after.extensions.join(','), id);
+        'UPDATE folders SET auto_scan = ?, rescan_minutes = ?, recursive = ?, extensions = ? WHERE id = ?',
+      ).run(
+        after.autoScan ? 1 : 0,
+        after.rescanMinutes,
+        after.recursive ? 1 : 0,
+        after.extensions.join(','),
+        id,
+      );
       for (const file of dropped) {
         db.prepare('DELETE FROM model_files WHERE id = ?').run(file.id);
       }

@@ -1,6 +1,7 @@
 import type { Folder, FolderSummary } from '@layerloft/shared';
 import { useCallback, useEffect, useState } from 'react';
 import type { LibraryApi } from '../api';
+import { describeRescan } from '../format';
 import { FolderOptions } from './FolderOptions';
 import { FolderPicker } from './FolderPicker';
 import type { SearchMode } from '../search';
@@ -49,6 +50,7 @@ export function SettingsPage({
   onSearchModeChange,
   onLibraryChanged,
   changeCount,
+  scanRunning,
 }: {
   api: LibraryApi;
   /** Whether Layerloft has sample models to show. */
@@ -61,6 +63,8 @@ export function SettingsPage({
   onLibraryChanged: () => void;
   /** Goes up whenever the server says something changed, so the list reloads. */
   changeCount: number;
+  /** True while a scan runs. When it ends, the next scheduled scan times are read again. */
+  scanRunning: boolean;
 }) {
   const [folders, setFolders] = useState<FolderSummary[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -95,7 +99,7 @@ export function SettingsPage({
     return () => {
       cancelled = true;
     };
-  }, [api, changeCount]);
+  }, [api, changeCount, scanRunning]);
 
   async function folderAdded(folder: Folder) {
     setPicking(false);
@@ -187,6 +191,11 @@ export function SettingsPage({
                 <p className={`folder-status folder-status-${describeWatching(folder).kind}`}>
                   {describeWatching(folder).text}
                 </p>
+                {folder.rescanMinutes !== null && (
+                  <p className="folder-status folder-status-on">
+                    {describeRescan(folder.rescanMinutes, folder.nextRescanAt)}
+                  </p>
+                )}
                 {confirmingId === folder.id && (
                   <p className="folder-confirm" role="alert">
                     Remove this folder? Its {plural(folder.modelCount, 'model')} will be removed

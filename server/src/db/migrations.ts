@@ -231,4 +231,11 @@ export const migrations: readonly string[] = [
     UPDATE id_counters SET last = MAX(last, NEW.id) WHERE name = 'model_files';
   END;
   `,
+
+  // 12: How often a folder is scanned on a schedule, in minutes. Empty means
+  // no schedule, which is what every existing folder gets.
+  `
+  ALTER TABLE folders ADD COLUMN rescan_minutes INTEGER
+    CHECK (rescan_minutes IS NULL OR rescan_minutes > 0);
+  `,
 ];

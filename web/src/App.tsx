@@ -468,6 +468,7 @@ export function App({ api }: { api: LibraryApi }) {
           onSearchModeChange={chooseSearchMode}
           onLibraryChanged={() => void refresh()}
           changeCount={changeCount}
+          scanRunning={scanning || scanProgress !== null}
         />
       )}
 

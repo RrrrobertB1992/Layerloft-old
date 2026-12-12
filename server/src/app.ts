@@ -8,6 +8,7 @@ import {
   DEFAULT_FOLDER_EXTENSIONS,
   LIBRARY_CHANGED_EVENT,
   MAX_NOTES_LENGTH,
+  RESCAN_MINUTES_CHOICES,
   SCAN_PROGRESS_EVENT,
   type ScanProgress,
   type ScanProgressEvent,
@@ -96,6 +97,7 @@ import {
   readZipModelEntry,
   ZipEntryError,
 } from './library/zip.js';
+import { RescanSchedule } from './library/rescanSchedule.js';
 import { FolderWatchers } from './library/watcher.js';
 import {
   loadMaterials,
@@ -262,6 +264,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
 
   function scanFinished(): void {
     scanning = false;
+    rescans.scanFinished();
     if (rescanWanted) {
       // Something changed while the scan was running. Scan again.
       rescanWanted = false;
@@ -432,7 +435,24 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     }
   }
 
+  /** A scheduled scan. If a scan is already running, that one covers it. */
+  async function runScheduledScan(): Promise<void> {
+    if (!scanning) {
+      await runAutoScan();
+    }
+  }
+
+  const rescans = new RescanSchedule(db, runScheduledScan, Date.now, (error) =>
+    app.log.error(error, 'The scheduled scan failed'),
+  );
+
   const watchers = new FolderWatchers(db, scheduleAutoScan, options.ignoreChangesIn);
+
+  function syncSchedule(): void {
+    if (options.watch === true) {
+      rescans.sync();
+    }
+  }
 
   function syncWatchers(): void {
     if (options.watch === true) {
@@ -443,7 +463,12 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   function folderSummaries(): FolderSummary[] {
     return listFolderSummaries(db).map((folder) => {
       const status = watchers.status(folder.id);
-      return { ...folder, watching: status.watching, watchError: status.error };
+      return {
+        ...folder,
+        watching: status.watching,
+        watchError: status.error,
+        nextRescanAt: rescans.nextRescanAt(folder.id),
+      };
     });
   }
 
@@ -451,6 +476,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     // Registered after the database hook, so it runs first.
     closing = true;
     clearTimeout(autoScanTimer);
+    rescans.close();
     watchers.close();
     for (const client of eventClients) {
       client.end();
@@ -460,6 +486,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
 
   if (options.watch === true) {
     app.addHook('onReady', async () => {
+      rescans.sync();
       watchers.sync();
       // Catch up on whatever changed while the server was not running.
       if (listFolders(db).some((folder) => folder.autoScan)) {
@@ -576,6 +603,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
         return reply.code(404).send({ error: 'there is no watched folder with this id' });
       }
       syncWatchers();
+      syncSchedule();
       notifyChanged();
       return result;
     },
@@ -596,6 +624,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
           additionalProperties: false,
           properties: {
             autoScan: { type: 'boolean' },
+            rescanMinutes: { type: ['integer', 'null'], enum: [...RESCAN_MINUTES_CHOICES, null] },
             recursive: { type: 'boolean' },
             dryRun: { type: 'boolean' },
             extensions: {
@@ -609,12 +638,13 @@ export function buildServer(options: ServerOptions): FastifyInstance {
       },
     },
     async (request, reply): Promise<UpdateFolderResponse | void> => {
-      const { autoScan, recursive, extensions, dryRun = false } = request.body;
+      const { autoScan, rescanMinutes, recursive, extensions, dryRun = false } = request.body;
       const result = updateFolder(
         db,
         request.params.id,
         {
           ...(autoScan === undefined ? {} : { autoScan }),
+          ...(rescanMinutes === undefined ? {} : { rescanMinutes }),
           ...(recursive === undefined ? {} : { recursive }),
           ...(extensions === undefined ? {} : { extensions: normalizeExtensions(extensions) }),
         },
@@ -625,6 +655,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
       }
       if (!dryRun) {
         syncWatchers();
+        syncSchedule();
         if (result.folder.autoScan && options.watch === true) {
           // Catch up on whatever changed while auto-scan was off, or under the new options.
           scheduleAutoScan();

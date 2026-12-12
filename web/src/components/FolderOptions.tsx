@@ -1,5 +1,11 @@
-import type { FolderSummary, UpdateFolderRequest, UpdateFolderResponse } from '@layerloft/shared';
+import {
+  RESCAN_MINUTES_CHOICES,
+  type FolderSummary,
+  type UpdateFolderRequest,
+  type UpdateFolderResponse,
+} from '@layerloft/shared';
 import { useState } from 'react';
+import { describeRescanEvery } from '../format';
 
 /** The file types a folder can scan for, as the person sees them. */
 const FILE_TYPES: { label: string; extensions: string[] }[] = [
@@ -40,6 +46,7 @@ export function FolderOptions({
   onCancel: () => void;
 }) {
   const [recursive, setRecursive] = useState(folder.recursive);
+  const [rescanMinutes, setRescanMinutes] = useState<number | null>(folder.rescanMinutes);
   const [extensions, setExtensions] = useState(() => new Set(folder.extensions));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +56,7 @@ export function FolderOptions({
   const others = folder.extensions.filter((extension) => !KNOWN.has(extension));
   const unchanged =
     recursive === folder.recursive &&
+    rescanMinutes === folder.rescanMinutes &&
     extensions.size === folder.extensions.length &&
     folder.extensions.every((extension) => extensions.has(extension));
 
@@ -67,7 +75,12 @@ export function FolderOptions({
   async function save(confirmed: boolean) {
     setBusy(true);
     setError(null);
-    const changes: UpdateFolderRequest = { recursive, extensions: [...extensions] };
+    const changes: UpdateFolderRequest = {
+      recursive,
+      extensions: [...extensions],
+      // Only said when it changed, so other options are saved as before.
+      ...(rescanMinutes === folder.rescanMinutes ? {} : { rescanMinutes }),
+    };
     try {
       if (!confirmed) {
         const preview = await update({ ...changes, dryRun: true });
@@ -129,6 +142,26 @@ export function FolderOptions({
         ))}
       </fieldset>
       {extensions.size === 0 && <p className="settings-help">Pick at least one file type.</p>}
+      <label className="folder-rescan">
+        Rescan on a schedule
+        <select
+          value={rescanMinutes === null ? '' : String(rescanMinutes)}
+          onChange={(event) =>
+            setRescanMinutes(event.target.value === '' ? null : Number(event.target.value))
+          }
+        >
+          <option value="">Off</option>
+          {RESCAN_MINUTES_CHOICES.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {describeRescanEvery(minutes)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="settings-help">
+        For folders that can’t be watched, such as network drives. Every scan covers all your
+        folders, and a scan from any other cause starts the wait again.
+      </p>
       {confirmRemoving !== null && (
         <p className="folder-confirm" role="alert">
           {confirmRemoving === 1
