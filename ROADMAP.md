@@ -54,7 +54,7 @@ The rest can be done in any order.
   - [x] Database layout: a model has one or more files. Do this before tags exist, because tags attach to models. Every model still has exactly one file, and the API now lists them in `files`.
   - [x] Scanner: a zip in a watched folder becomes one model. The zip is read in place, never extracted. It is hashed as a whole, and the model files inside are listed from its index (`parts`). The same file in two zips is two models, on purpose.
   - [x] Detail page lists every piece, with its own size and type. The files of a model are listed, and the model files inside a zip are indented under it.
-  - [ ] Viewer shows the pieces, one at a time or together (see area 8).
+  - [x] Viewer shows the pieces, one at a time or together (see area 8).
   - [ ] Decision: should a folder of loose files ever count as one model? Today each file is its own model.
 - [ ] **Read project info inside a 3MF (owner).** Read the data inside a 3MF when it has it. Layerloft only reads it and never changes the file.
   - [x] Standard 3MF information: title, designer, description, license, copyright, created and modified dates, the program that saved the file, and units. It is read after each scan, in the background, from the top of the file only, and kept in the database (`file_info`), so a page does not open the file again. A file that changed is read again, and one that could not be read is remembered. A description that was saved as HTML is shown as plain text, and its links and pictures are never loaded.
@@ -80,10 +80,10 @@ The rest can be done in any order.
 - [x] Missing files are kept and marked, and restored if they come back
 - [x] Identical copies are tracked separately
 - [x] A model's number is never given out again, so an old link to a model that was removed never opens a different model
-- [~] Automatic rescans
+- [x] Automatic rescans
   - [x] Watch a folder for changes, with a per-folder Auto-scan switch on the Settings page. Network drives often send no change notices, so those need a manual scan.
-  - [~] Rescan on a schedule, for folders that can't be watched (such as network drives). Each folder's **Options** has a **Rescan on a schedule** choice: off (the default), every 15 minutes, every hour, every 6 hours, or every day. When a folder is due, the whole library is scanned, and any finished scan starts every wait again. Settings shows when the next scan is due.
-- [~] Scan progress while a scan runs. The header shows what the scan is doing (looking for files, reading zips, hashing files, saving), how many files are done out of the total, a bar, and the file it is on. It also shows scans that start by themselves (Auto-scan), and the **Scan now** button waits while any scan runs. The server tells the open pages over the same event stream as library changes (`scan-progress`, at most 5 times a second). The demo shows a short pretend scan with the same display.
+  - [x] Rescan on a schedule, for folders that can't be watched (such as network drives). Each folder's **Options** has a **Rescan on a schedule** choice: off (the default), every 15 minutes, every hour, every 6 hours, or every day. When a folder is due, the whole library is scanned, and any finished scan starts every wait again. Settings shows when the next scan is due.
+- [x] Scan progress while a scan runs. The header shows what the scan is doing (looking for files, reading zips, hashing files, saving), how many files are done out of the total, a bar, and the file it is on. It also shows scans that start by themselves (Auto-scan), and the **Scan now** button waits while any scan runs. The server tells the open pages over the same event stream as library changes (`scan-progress`, at most 5 times a second). The demo shows a short pretend scan with the same display.
 - [x] Detect ZIP, 3MF and other containers during a scan (shared with area 3). Zips are done, in the same PR as the zip scanner in area 3. A 3MF is read in the background after the scan (area 3). Other containers (7z, rar) are not planned, because they would need a new dependency.
 
 ## 5. Watched folders and adding models
